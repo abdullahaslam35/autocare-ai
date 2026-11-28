@@ -156,7 +156,7 @@ This document outlines the professional **Agile Scrum Methodology** for AutoCare
    - Set Project Key: `AUT`.
 2. **Link Jira to your GitHub Repository:**
    - In Jira: Settings $\rightarrow$ Apps $\rightarrow$ Search for **GitHub for Jira**.
-   - Connect account `marketbul` and select repository `marketbul/autocare-ai`.
+   - Connect account `abdullahaslam35` and select repository `abdullahaslam35/autocare-ai`.
 3. **Automatic Jira Status Tracking via Git Commits:**
    - Whenever you commit with the ticket key, e.g.:
      `git commit -m "[AUT-107] feat: train cost-sensitive triage classifier"`

@@ -181,7 +181,7 @@ def generate_defense_guide_docx():
         "1. Website running: Double-click OPEN_AUTOCARE_WEBSITE.bat -> http://localhost:8000/app/#/dashboard.\n"
         "2. Jira Board ready: Double-click OPEN_JIRA_APP.bat -> Filter by member name to show all 138 tickets.\n"
         "3. Print or bring this document: AutoCare_AI_Defense_and_Tough_Questions_Guide.docx.\n"
-        "4. GitHub repository link ready: https://github.com/marketbul/autocare-ai.git (showing 126+ commits)."
+        "4. GitHub repository link ready: https://github.com/abdullahaslam35/autocare-ai.git (showing 126+ commits)."
     )
 
     out_docx = os.path.join(base_dir, "AutoCare_AI_Defense_and_Tough_Questions_Guide.docx")

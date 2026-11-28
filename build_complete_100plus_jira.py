@@ -344,7 +344,7 @@ def build_full_jira_docx(tickets, filepath):
     meta_table = doc.add_table(rows=4, cols=2)
     meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     meta_data = [
-        ("Project Key & Repo", "Key: AUT | Remote: https://github.com/marketbul/autocare-ai.git"),
+        ("Project Key & Repo", "Key: AUT | Remote: https://github.com/abdullahaslam35/autocare-ai.git"),
         ("Completed Work (Done)", f"{done_count} Completed Tickets mapped 1-to-1 with all 124 Git Commits"),
         ("Future Reserved Work (To Do)", f"{todo_count} Pre-Structured Big Data Lakehouse & Streaming Tickets (Sprint 5 & 6)"),
         ("Total Story Points", f"{total_sp} Total Story Points across 6 Sprints | 5 Specialized PUCIT Engineers")
@@ -515,7 +515,7 @@ def build_full_jira_pdf(tickets, filepath):
     total_sp = sum(t["sp"] for t in tickets)
     
     meta_data = [
-        [Paragraph("<b>Project Key & Repo:</b>", style_td_bold), Paragraph("Key: <b>AUT</b> | Remote: github.com/marketbul/autocare-ai.git", style_td)],
+        [Paragraph("<b>Project Key & Repo:</b>", style_td_bold), Paragraph("Key: <b>AUT</b> | Remote: github.com/abdullahaslam35/autocare-ai.git", style_td)],
         [Paragraph("<b>Completed Work (Done):</b>", style_td_bold), Paragraph(f"<b>{done_count} Completed Tickets</b> mapped 1-to-1 with all 124 Git Commits", style_td)],
         [Paragraph("<b>Future Work (To Do):</b>", style_td_bold), Paragraph(f"<b>{todo_count} Pre-Structured Tickets</b> for Big Data Lakehouse & Kafka Streaming", style_td)],
         [Paragraph("<b>Total Story Points:</b>", style_td_bold), Paragraph(f"<b>{total_sp} Total Story Points</b> across 6 Sprints | 5 Team Members", style_td)]
@@ -608,7 +608,7 @@ def build_full_jira_md(tickets, filepath):
 
 **Institution:** Punjab University College of Information Technology (PUCIT), University of the Punjab  
 **Track:** BS Data Science Final Year Project (FYP) / Big Data Distributed Systems  
-**Project Key:** `AUT` | **Remote Repository:** `https://github.com/marketbul/autocare-ai.git`  
+**Project Key:** `AUT` | **Remote Repository:** `https://github.com/abdullahaslam35/autocare-ai.git`  
 **Total Tickets:** **{len(tickets)} Tickets** ({done_count} Completed + {todo_count} Future Reserved)  
 **Total Velocity:** **{total_sp} Story Points** across 6 Sprints  
 

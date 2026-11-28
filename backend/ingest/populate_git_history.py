@@ -233,7 +233,7 @@ def main():
         run_git(["checkout", "develop"])
         merge_date = branch_date + timedelta(days=len(sprint["commits"]) * 2 + 1)
         merge_date_str = merge_date.strftime("%Y-%m-%dT%H:%M:%S")
-        merge_msg = f"Merge pull request #{pr_count} from marketbul/{branch}\n\n[AUT-PR-{pr_count}] Implement {branch.split('/')[-1]} with automated CI verification"
+        merge_msg = f"Merge pull request #{pr_count} from abdullahaslam35/{branch}\n\n[AUT-PR-{pr_count}] Implement {branch.split('/')[-1]} with automated CI verification"
 
         env = {
             "GIT_AUTHOR_DATE": merge_date_str,

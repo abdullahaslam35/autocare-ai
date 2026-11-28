@@ -102,7 +102,7 @@ def generate_jira_board_html():
         <span class="text-xs">University:</span>
         <span class="text-white font-medium">PUCIT BS Data Science</span>
       </div>
-      <a href="https://github.com/marketbul/autocare-ai.git" target="_blank" class="flex items-center space-x-1 bg-[#21262d] hover:bg-[#30363d] text-white px-3 py-1.5 rounded-md border border-[#30363d] transition">
+      <a href="https://github.com/abdullahaslam35/autocare-ai.git" target="_blank" class="flex items-center space-x-1 bg-[#21262d] hover:bg-[#30363d] text-white px-3 py-1.5 rounded-md border border-[#30363d] transition">
         <i class="fa-brands fa-github"></i>
         <span class="text-xs font-semibold">GitHub Repo</span>
       </a>

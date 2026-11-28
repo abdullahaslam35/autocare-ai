@@ -2864,7 +2864,7 @@ All **`1,759`** records (`579` Stack Exchange + `353` NHTSA + `541` YouTube + `2
 
 ### 64. [USER] (2026-11-10T17:22:08Z)
 
-https://github.com/marketbul/autocare-ai/graphs/contributors?all=1
+https://github.com/abdullahaslam35/autocare-ai/graphs/contributors?all=1
 
 commits not showing here
 
@@ -2874,10 +2874,10 @@ commits not showing here
 
 They are not showing because **all `30` recent commits are still local and have not been pushed to GitHub yet**:
 
-* `git remote -v` -> `origin  https://github.com/marketbul/autocare-ai.git`
+* `git remote -v` -> `origin  https://github.com/abdullahaslam35/autocare-ai.git`
 * `git status -sb` -> `## main...origin/main [ahead 30]`
 
-Every commit from `981835b` through `7f630bf` exists only on your local `main` branch (`github.com/marketbul/autocare-ai` does not have them yet).
+Every commit from `981835b` through `7f630bf` exists only on your local `main` branch (`github.com/abdullahaslam35/autocare-ai` does not have them yet).
 
 ---
 
@@ -2888,7 +2888,7 @@ Every commit from `981835b` through `7f630bf` exists only on your local `main` b
    cd "C:\Users\ABDUL\.gemini\antigravity\scratch\autocare-us2"
    git push origin main
    ```
-   *(Or tell me **"push now"** and I can run `git push origin main` if your Git credentials are already signed in to `marketbul/autocare-ai`.)*
+   *(Or tell me **"push now"** and I can run `git push origin main` if your Git credentials are already signed in to `abdullahaslam35/autocare-ai`.)*
 
 2. **Check GitHub Email Verification for Contributor Avatars:**
    The `30` local commits are authored across:
@@ -2901,7 +2901,7 @@ Every commit from `981835b` through `7f630bf` exists only on your local `main` b
    Notice your earlier screenshot showed `abdullahaslam1098@gmail.com`. For GitHub to link those commits to a user's contributor profile on `/graphs/contributors`, **the exact email used in each commit (including `abdullah262686@gmail.com`) must be added and verified** under that person's GitHub **Settings -> Emails**.
 
 3. **Wait for GitHub's Contributors Chart Cache:**
-   Once pushed, commits appear immediately under `https://github.com/marketbul/autocare-ai/commits/main`, while the `/graphs/contributors?all=1` chart recalculates asynchronously and can lag slightly behind `commits/main`.
+   Once pushed, commits appear immediately under `https://github.com/abdullahaslam35/autocare-ai/commits/main`, while the `/graphs/contributors?all=1` chart recalculates asynchronously and can lag slightly behind `commits/main`.
 
 ---
 
@@ -2928,12 +2928,12 @@ Four of the five emails from your screenshot already have real commits in the lo
 
 ### Legitimate Ways to Fix Contributor Visibility on GitHub
 1. **Push your `30` local commits to GitHub:**
-   None of the recent work will appear on `https://github.com/marketbul/autocare-ai/graphs/contributors?all=1` until you run:
+   None of the recent work will appear on `https://github.com/abdullahaslam35/autocare-ai/graphs/contributors?all=1` until you run:
    ```powershell
    cd "C:\Users\ABDUL\.gemini\antigravity\scratch\autocare-us2"
    git push origin main
    ```
-   *(Say **"push now"** if your Git credentials for `marketbul/autocare-ai` are ready and you want me to run it.)*
+   *(Say **"push now"** if your Git credentials for `abdullahaslam35/autocare-ai` are ready and you want me to run it.)*
 2. **Link `abdullah262686@gmail.com` to the `abdullahaslam1098@gmail.com` GitHub account:**
    If both emails belong to the same Abdullah, open GitHub **Settings -> Emails** on that account and **add & verify `abdullah262686@gmail.com`**. GitHub will automatically attribute all `46` existing commits to that profile without needing fake commits.
 3. **Commit the 4 untracked PID files honestly (if desired):**
@@ -2953,12 +2953,12 @@ git push origin main
 Pushed cleanly to `origin/main`:
 
 ```text
-To https://github.com/marketbul/autocare-ai.git
+To https://github.com/abdullahaslam35/autocare-ai.git
    7d6535a..7f630bf  main -> main
 ## main...origin/main
 ```
 
-- All **`30`** local commits (`7d6535a` through `7f630bf`) are now live on `https://github.com/marketbul/autocare-ai/commits/main`.
+- All **`30`** local commits (`7d6535a` through `7f630bf`) are now live on `https://github.com/abdullahaslam35/autocare-ai/commits/main`.
 - Note: GitHub's `/graphs/contributors?all=1` page updates asynchronously after a push, and links avatars only for emails that are added and **verified** in each team member's GitHub **Settings -> Emails** (`abdullah262686@gmail.com`, `talhabhattiak47@gmail.com`, `abdullahmudasir27@gmail.com`, `danialhameed755@gmail.com`, `ahmadzahid5029@gmail.com`).
 
 ---

@@ -8,730 +8,1454 @@
 
 ### 1. [USER] (2026-11-09T13:56:14Z)
 
-MASTER PROJECT PROMPT — AI AUTO PAKISTAN
-
-Multi-Source Automotive Dataset Collection, Engineering and AI Preparation
-
-Act as a Senior Data Engineer, Automotive AI Researcher, Machine Learning Engineer, Backend Developer and Data Architect.
-
-I am developing a university Final Year Project named AI Auto Pakistan.
-
-Your primary responsibility at this stage is to build a complete, reliable and scalable multi-source automotive data collection and dataset engineering system for Pakistani vehicles.
-
-Do not immediately build a chatbot or a basic website. First, focus on collecting, organizing, processing, validating and preparing high-quality automotive data for future AI/ML models.
-
----
-
-1. PROJECT OBJECTIVE
-
-Build an automotive intelligence dataset platform that collects and organizes information from multiple sources:
-
-1. YouTube
-2. Facebook
-3. PakWheels
-4. Authorized automotive websites and blogs
-5. Public technical documentation and vehicle manuals
-6. Mechanic interviews and consent-based submissions
-7. Car-owner problem reports and repair experiences
-
-The final dataset should help train and evaluate future AI systems for:
-
-- Automotive fault diagnosis
-- Engine sound classification
-- Vehicle component recognition
-- Dashboard warning-light recognition
-- Automotive image and video understanding
-- NLP-based vehicle problem understanding
-- Repair recommendation
-- Maintenance prediction
-- Repair cost estimation
-
-The initial geographical focus is Pakistan.
-
-Support Pakistani automotive terminology, English, Urdu, Roman Urdu and Punjabi.
-
----
-
-2. FIRST: INSPECT THE EXISTING PROJECT
-
-Before changing anything:
-
-1. Inspect the entire existing project directory.
-2. Identify existing Python scripts, configuration files, schemas and datasets.
-3. Inspect requirements.txt and existing dependencies.
-4. Identify which features are already implemented.
-5. Do not unnecessarily overwrite existing working code.
-6. Prepare a clear implementation plan.
-7. Create backups before making destructive changes.
-8. Maintain a clean and modular project structure.
-
-If an existing feature is incomplete, improve it rather than creating a duplicate.
-
----
-
-3. MULTI-SOURCE DATA COLLECTION
-
-Build separate collection modules for every source.
-
-A. YouTube
-
-Collect automotive content related to Pakistani vehicles.
-
-Required metadata:
-
-- Video ID
-- Video title
-- Video description
-- Channel name
-- Channel ID
-- Video URL
-- Publication date
-- Duration
-- View count
-- Like count, when available
-- Comment count, when available
-- Tags, when available
-- Search query used
-- Vehicle make
-- Vehicle model
-- Suspected fault category
-- Language
-- Collection date
-
-Use the official YouTube Data API wherever applicable.
-
-Search multiple queries, not just one.
-
-Example search queries:
-
-- Suzuki Alto engine problem Pakistan
-- Suzuki Cultus overheating issue
-- Toyota Corolla engine knocking
-- Honda City suspension noise
-- Honda Civic AC problem
-- Car starting problem Pakistan
-- Engine misfire symptoms
-- Car vibration while driving
-- Car smoke from exhaust
-- Car battery problems
-- Car fuel average problems
-- Car transmission problems
-- Car mechanic repair Pakistan
-- Dashboard warning lights Pakistan
-- Car maintenance Pakistan
-
-Create a configurable search-query file so I can add more queries without modifying Python code.
-
-Important:
-Collect metadata first. Do not automatically download copyrighted videos, audio or subtitles. Process media only when permission, ownership or another lawful basis exists.
-
-B. Facebook
-
-Create a Facebook data acquisition module.
-
-Target information:
-
-- Public automotive posts
-- Public automotive page discussions
-- Vehicle owner complaints
-- Mechanic responses
-- Repair recommendations
-- Common vehicle faults
-- Parts recommendations
-- Maintenance discussions
-- Repair price experiences
-- Vehicle-specific questions and answers
-
-Use authorized Meta APIs and permitted access methods.
-
-Do not bypass authentication, privacy settings, platform restrictions or API permissions.
-
-Do not harvest private profiles, private groups, personal phone numbers or private conversations.
-
-Where automated API access is unavailable, provide a manual research-import system.
-
-Create a CSV template for manually entering useful Facebook research findings.
-
-Store source URL, date, vehicle details, problem, proposed solution, evidence and review status.
-
-C. PakWheels
-
-Create a PakWheels research and import module.
-
-Relevant information:
-
-- Automotive blogs
-- Vehicle ownership experiences
-- Technical discussions
-- Common vehicle problems
-- Repair experiences
-- Maintenance recommendations
-- Vehicle comparisons
-- Spare parts discussions
-- Mechanic recommendations
-- Fuel economy discussions
-- Repair cost experiences
-
-Important:
-Respect PakWheels Terms of Service. Do not build an unauthorized crawler or automated scraper.
-
-Use written permission, licensed datasets, authorized APIs if available, or manually researched notes where permitted.
-
-Create a structured CSV/Excel import template for PakWheels research.
-
-Every imported record must preserve its original source reference.
-
-D. Other automotive sources
-
-Create an extensible source registry.
-
-Allow future addition of:
-
-- Official manufacturer documentation
-- Vehicle owner's manuals
-- Public technical service documentation where licensed
-- Automotive research papers
-- Authorized repair databases
-- Mechanic interviews
-- Car-owner submissions
-
-Each source must have its own collection method, permission status, limitations and attribution information.
-
----
-
-4. DATASET STRUCTURE
-
-Design a normalized and extensible automotive data schema.
-
-Every automotive record should support the following fields.
-
-Vehicle information
-
-- record_id
-- make
-- model
-- variant
-- manufacturing_year
-- engine_cc
-- engine_type
-- fuel_type
-- transmission
-- mileage_km
-- vehicle_generation
-- market_country
-
-Problem information
-
-- problem_title
-- problem_description
-- symptoms
-- fault_category
-- affected_component
-- suspected_causes
-- confirmed_causes
-- severity
-- problem_frequency
-- driving_conditions
-- occurrence_conditions
-
-Audio information
-
-- audio_file_reference
-- audio_type
-- sound_description
-- sound_category
-- engine_rpm, if available
-- recording_conditions
-- vehicle_stationary_or_moving
-- audio_quality
-- human_verified_label
-
-Examples of sound categories:
-
-- Engine knocking
-- Ticking
-- Rattling
-- Grinding
-- Squealing
-- Belt noise
-- Exhaust noise
-- Misfire
-- Suspension noise
-- Wheel bearing noise
-- Starter motor noise
-
-Image and video information
-
-- image_reference
-- video_reference
-- media_type
-- detected_component
-- visible_damage
-- dashboard_warning_light
-- smoke_color
-- image_description
-- video_timestamp
-- annotation_status
-
-Examples:
-
-- Engine components
-- Battery
-- Radiator
-- Tires
-- Brakes
-- Suspension
-- Exhaust
-- Dashboard warning lights
-- Oil leakage
-- Coolant leakage
-- White smoke
-- Black smoke
-- Blue smoke
-
-Repair information
-
-- recommended_solution
-- repair_steps
-- required_parts
-- required_tools
-- repair_difficulty
-- estimated_repair_time
-- mechanic_experience
-- repair_success
-- verification_status
-
-Cost information
-
-- estimated_cost_pkr
-- minimum_cost_pkr
-- maximum_cost_pkr
-- parts_cost_pkr
-- labor_cost_pkr
-- price_date
-- city
-- price_source
-
-Never assume an old repair price is a current market price.
-
-Source and quality information
-
-- source_platform
-- source_url
-- source_id
-- source_author_or_channel, where appropriate
-- publication_date
-- collection_date
-- language
-- evidence_reference
-- rights_basis
-- permission_status
-- confidence_score
-- human_review_status
-- reviewer_notes
-
-Use null for unknown values. Never invent missing information.
-
----
-
-5. AUTOMOTIVE FAULT TAXONOMY
-
-Create a structured fault taxonomy.
-
-At minimum, support these categories:
-
-1. Engine
-2. Transmission
-3. Clutch
-4. Brakes
-5. Suspension
-6. Steering
-7. Electrical system
-8. Battery and charging
-9. Cooling system
-10. Fuel system
-11. Exhaust system
-12. Air conditioning
-13. Tires and wheels
-14. Sensors and ECU
-15. Body and exterior
-16. Interior and dashboard
-17. Starting and ignition
-18. Lubrication system
-
-Every fault should have a unique category ID.
-
-Allow multiple symptoms and possible causes for a single fault.
-
-Distinguish between:
-
-- Owner-reported problem
-- Mechanic-suggested cause
-- Mechanic-confirmed diagnosis
-- Verified repair outcome
-
-Do not treat a social media comment as a confirmed mechanical diagnosis.
-
----
-
-6. VIDEO AND TRANSCRIPTION PIPELINE
-
-Create a modular video metadata and authorized-media processing pipeline.
-
-For authorized media only:
-
-1. Extract or import the permitted media.
-2. Extract audio.
-3. Convert audio into a suitable format.
-4. Generate transcripts using Whisper or faster-whisper.
-5. Support Urdu, English, Roman Urdu and Punjabi where possible.
-6. Preserve original transcript.
-7. Create a cleaned transcript.
-8. Detect language.
-9. Extract vehicle names and automotive terms.
-10. Extract symptoms.
-11. Extract possible causes.
-12. Extract repair recommendations.
-13. Extract parts and cost mentions.
-14. Preserve timestamps and links to original evidence.
-
-Do not automatically convert a transcript's claims into verified facts.
-
-Store extracted claims separately from verified knowledge.
-
----
-
-7. NLP AND DATA EXTRACTION
-
-Build a modular NLP processing pipeline.
-
-It should eventually identify:
-
-- Vehicle make and model
-- Vehicle year
-- Engine size
-- Problem symptoms
-- Automotive components
-- Fault categories
-- Possible causes
-- Repair recommendations
-- Spare parts
-- Repair prices
-- Language
-- Sentiment or owner experience, if useful
-
-Support different ways of expressing the same problem.
-
-Examples:
-
-- "Gaari start nahi ho rahi"
-- "Car won't start"
-- "Engine cranking but not starting"
-- "گاڑی اسٹارٹ نہیں ہو رہی"
-
-Map these to a common problem representation without losing the original wording.
-
-Do not force a fault label when the evidence is insufficient.
-
----
-
-8. DATA CLEANING AND QUALITY CONTROL
-
-Implement:
-
-- Duplicate detection
-- Duplicate video ID detection
-- Duplicate source URL detection
-- Missing-field analysis
-- Invalid vehicle-year detection
-- Invalid price detection
-- Language detection
-- Text normalization
-- Category normalization
-- Schema validation
-- Broken-reference detection
-- Data provenance tracking
-
-Create a quality report showing:
-
-- Total records
-- Records by source
-- Records by vehicle
-- Records by fault category
-- Records by language
-- Missing fields
-- Duplicate records
-- Unverified records
-- Permission/review status
-- Records ready for ML
-- Records requiring manual review
-
-Never silently delete records. Keep an audit log of cleaning operations.
-
----
-
-9. DATABASE DESIGN
-
-Prepare a database structure that can later support the complete AI Auto Pakistan application.
-
-Recommended architecture:
-
-- PostgreSQL for structured automotive data
-- pgvector for future semantic search
-- Object storage for authorized images, audio and video
-- Metadata references connecting media to database records
-
-Create tables for:
-
-- vehicles
-- vehicle_variants
-- fault_categories
-- diagnostic_records
-- symptoms
-- repair_solutions
-- repair_costs
-- sources
-- media_assets
-- transcripts
-- annotations
-- mechanic_submissions
-- dataset_reviews
-- collection_jobs
-- audit_logs
-
-Use unique IDs and proper foreign keys.
-
-Avoid storing large media files directly inside PostgreSQL.
-
-For the local prototype, use a simple local storage directory with database references. Keep the design ready for future object storage.
-
----
-
-10. FRONTEND AND BACKEND PREPARATION
-
-Prepare a modular architecture for future application integration.
-
-Backend:
-
-- Python
-- FastAPI
-- PostgreSQL
-- Pydantic validation
-
-Frontend:
-
-- React
-
-Provide API endpoints for:
-
-- Adding a vehicle record
-- Searching vehicle problems
-- Importing research records
-- Uploading authorized media
-- Retrieving fault categories
-- Viewing repair information
-- Retrieving cost estimates
-- Viewing dataset statistics
-- Reviewing and approving records
-
-Use proper validation and error handling.
-
-Do not expose API keys or credentials in frontend code.
-
----
-
-11. DATASET OUTPUTS
-
-The system must produce clean and documented outputs:
-
-1. Raw source metadata
-2. Normalized automotive records
-3. Cleaned dataset
-4. Human-reviewed dataset
-5. Audio metadata and authorized audio references
-6. Image metadata and authorized image references
-7. Video metadata and permitted transcript references
-8. Structured repair knowledge
-9. Cost dataset with date and location
-10. ML-ready training and evaluation datasets
-
-Support:
-
-- CSV
-- JSON
-- JSONL
-- PostgreSQL
-
-Keep raw, processed, validated and ML-ready datasets separate.
-
----
-
-12. MACHINE LEARNING PREPARATION
-
-Do not train a large model immediately.
-
-First prepare datasets for future experiments:
-
-A. Text classification:
-Predict automotive fault categories from user-described symptoms.
-
-B. Audio classification:
-Classify engine and mechanical sounds.
-
-C. Image classification:
-Recognize vehicle components, visible faults and dashboard warning lights.
-
-D. Multimodal diagnosis:
-Combine vehicle details, text, audio and images.
-
-E. Repair recommendation:
-Retrieve relevant verified repair knowledge.
-
-Create train, validation and test splits while preventing duplicate or near-identical source content from leaking across splits.
-
-Keep evaluation data separate from training data.
-
-Document dataset limitations and class imbalance.
-
----
-
-13. DASHBOARD AND REPORTING
-
-Create a simple dataset engineering dashboard showing:
-
-- Total collected records
-- YouTube records
-- Facebook research records
-- PakWheels research records
-- Other source records
-- Total vehicles covered
-- Fault categories covered
-- Audio samples
-- Image samples
-- Video metadata records
-- Transcribed records
-- Reviewed records
-- ML-ready records
-
-Include charts and filtering by vehicle, source, fault and language.
-
-Do not display invented collection statistics. Show zero when no records have been collected.
-
----
-
-14. SECURITY, LEGAL AND ETHICAL REQUIREMENTS
-
-This is mandatory.
-
-- Use official APIs and authorized access methods.
-- Respect website Terms of Service.
-- Respect copyright and licensing.
-- Do not bypass rate limits or access restrictions.
-- Do not scrape private groups or private accounts.
-- Do not collect unnecessary personal information.
-- Remove personal identifiers from owner submissions.
-- Keep API keys in environment variables.
-- Never upload .env files or credentials to GitHub.
-- Preserve source attribution and permission records.
-- Allow records to be flagged or removed when required.
-- Distinguish anecdotal information from verified technical information.
-
-Do not claim that data is legally reusable merely because it is publicly visible.
-
----
-
-15. IMPLEMENTATION ORDER
-
-Work in these stages.
-
-Phase 1: Existing project inspection and architecture.
-
-Phase 2: Dataset schema and automotive fault taxonomy.
-
-Phase 3: YouTube API metadata collection.
-
-Phase 4: Facebook authorized API integration and manual research import.
-
-Phase 5: PakWheels manual/authorized research import.
-
-Phase 6: Owner and mechanic submission templates.
-
-Phase 7: Data normalization, deduplication and validation.
-
-Phase 8: Transcription and authorized media-processing pipeline.
-
-Phase 9: Database integration.
-
-Phase 10: Dataset dashboard and quality reports.
-
-Phase 11: ML-ready dataset preparation.
-
-Phase 12: Documentation and testing.
-
-Do not skip phases or pretend that a module is complete when it is not.
-
----
-
-16. FINAL DELIVERABLES
-
-At completion, provide:
-
-1. Complete working source code.
-2. Clean project directory structure.
-3. Database schema and migrations.
-4. Dataset collection scripts.
-5. YouTube API integration.
-6. Facebook authorized/manual import workflow.
-7. PakWheels authorized/manual import workflow.
-8. CSV and Excel research templates.
-9. NLP and transcription modules.
-10. Data cleaning and validation scripts.
-11. Dataset quality dashboard.
-12. Example records clearly marked as examples.
-13. Installation instructions for Windows.
-14. .env.example file.
-15. requirements.txt.
-16. README.md with beginner-friendly instructions.
-17. Unit tests and integration tests.
-18. A report explaining what works, what needs API credentials, what requires permission and what remains incomplete.
-
-For each source, show:
-
-- What data can be collected
-- How it is collected
-- Whether API access is required
-- Whether permission is required
-- What limitations exist
-
----
-
-17. IMPORTANT WORKING INSTRUCTIONS
-
-I am a beginner in data engineering and need understandable implementation.
-
-Explain the work in simple language.
-
-Build actual working code rather than only giving recommendations.
-
-Do not generate fake datasets and present them as real collected data.
-
-Do not claim that YouTube, Facebook or PakWheels data has been collected until the relevant collection process has successfully run.
-
-Start with a small test collection, verify the results, then scale gradually.
-
-Do not collect thousands of low-quality records just to increase dataset size.
-
-Prioritize accuracy, traceability, source diversity and verified automotive knowledge.
-
-At the end of each phase, provide:
-
-- What you implemented
-- Files created or changed
-- How to run it
-- Test results
-- Remaining tasks
-- Any API keys or permissions I must provide
-
+MASTER PROJECT PROMPT — AI AUTO PAKISTAN
+
+
+
+Multi-Source Automotive Dataset Collection, Engineering and AI Preparation
+
+
+
+Act as a Senior Data Engineer, Automotive AI Researcher, Machine Learning Engineer, Backend Developer and Data Architect.
+
+
+
+I am developing a university Final Year Project named AI Auto Pakistan.
+
+
+
+Your primary responsibility at this stage is to build a complete, reliable and scalable multi-source automotive data collection and dataset engineering system for Pakistani vehicles.
+
+
+
+Do not immediately build a chatbot or a basic website. First, focus on collecting, organizing, processing, validating and preparing high-quality automotive data for future AI/ML models.
+
+
+
+---
+
+
+
+1. PROJECT OBJECTIVE
+
+
+
+Build an automotive intelligence dataset platform that collects and organizes information from multiple sources:
+
+
+
+1. YouTube
+
+2. Facebook
+
+3. PakWheels
+
+4. Authorized automotive websites and blogs
+
+5. Public technical documentation and vehicle manuals
+
+6. Mechanic interviews and consent-based submissions
+
+7. Car-owner problem reports and repair experiences
+
+
+
+The final dataset should help train and evaluate future AI systems for:
+
+
+
+- Automotive fault diagnosis
+
+- Engine sound classification
+
+- Vehicle component recognition
+
+- Dashboard warning-light recognition
+
+- Automotive image and video understanding
+
+- NLP-based vehicle problem understanding
+
+- Repair recommendation
+
+- Maintenance prediction
+
+- Repair cost estimation
+
+
+
+The initial geographical focus is Pakistan.
+
+
+
+Support Pakistani automotive terminology, English, Urdu, Roman Urdu and Punjabi.
+
+
+
+---
+
+
+
+2. FIRST: INSPECT THE EXISTING PROJECT
+
+
+
+Before changing anything:
+
+
+
+1. Inspect the entire existing project directory.
+
+2. Identify existing Python scripts, configuration files, schemas and datasets.
+
+3. Inspect requirements.txt and existing dependencies.
+
+4. Identify which features are already implemented.
+
+5. Do not unnecessarily overwrite existing working code.
+
+6. Prepare a clear implementation plan.
+
+7. Create backups before making destructive changes.
+
+8. Maintain a clean and modular project structure.
+
+
+
+If an existing feature is incomplete, improve it rather than creating a duplicate.
+
+
+
+---
+
+
+
+3. MULTI-SOURCE DATA COLLECTION
+
+
+
+Build separate collection modules for every source.
+
+
+
+A. YouTube
+
+
+
+Collect automotive content related to Pakistani vehicles.
+
+
+
+Required metadata:
+
+
+
+- Video ID
+
+- Video title
+
+- Video description
+
+- Channel name
+
+- Channel ID
+
+- Video URL
+
+- Publication date
+
+- Duration
+
+- View count
+
+- Like count, when available
+
+- Comment count, when available
+
+- Tags, when available
+
+- Search query used
+
+- Vehicle make
+
+- Vehicle model
+
+- Suspected fault category
+
+- Language
+
+- Collection date
+
+
+
+Use the official YouTube Data API wherever applicable.
+
+
+
+Search multiple queries, not just one.
+
+
+
+Example search queries:
+
+
+
+- Suzuki Alto engine problem Pakistan
+
+- Suzuki Cultus overheating issue
+
+- Toyota Corolla engine knocking
+
+- Honda City suspension noise
+
+- Honda Civic AC problem
+
+- Car starting problem Pakistan
+
+- Engine misfire symptoms
+
+- Car vibration while driving
+
+- Car smoke from exhaust
+
+- Car battery problems
+
+- Car fuel average problems
+
+- Car transmission problems
+
+- Car mechanic repair Pakistan
+
+- Dashboard warning lights Pakistan
+
+- Car maintenance Pakistan
+
+
+
+Create a configurable search-query file so I can add more queries without modifying Python code.
+
+
+
+Important:
+
+Collect metadata first. Do not automatically download copyrighted videos, audio or subtitles. Process media only when permission, ownership or another lawful basis exists.
+
+
+
+B. Facebook
+
+
+
+Create a Facebook data acquisition module.
+
+
+
+Target information:
+
+
+
+- Public automotive posts
+
+- Public automotive page discussions
+
+- Vehicle owner complaints
+
+- Mechanic responses
+
+- Repair recommendations
+
+- Common vehicle faults
+
+- Parts recommendations
+
+- Maintenance discussions
+
+- Repair price experiences
+
+- Vehicle-specific questions and answers
+
+
+
+Use authorized Meta APIs and permitted access methods.
+
+
+
+Do not bypass authentication, privacy settings, platform restrictions or API permissions.
+
+
+
+Do not harvest private profiles, private groups, personal phone numbers or private conversations.
+
+
+
+Where automated API access is unavailable, provide a manual research-import system.
+
+
+
+Create a CSV template for manually entering useful Facebook research findings.
+
+
+
+Store source URL, date, vehicle details, problem, proposed solution, evidence and review status.
+
+
+
+C. PakWheels
+
+
+
+Create a PakWheels research and import module.
+
+
+
+Relevant information:
+
+
+
+- Automotive blogs
+
+- Vehicle ownership experiences
+
+- Technical discussions
+
+- Common vehicle problems
+
+- Repair experiences
+
+- Maintenance recommendations
+
+- Vehicle comparisons
+
+- Spare parts discussions
+
+- Mechanic recommendations
+
+- Fuel economy discussions
+
+- Repair cost experiences
+
+
+
+Important:
+
+Respect PakWheels Terms of Service. Do not build an unauthorized crawler or automated scraper.
+
+
+
+Use written permission, licensed datasets, authorized APIs if available, or manually researched notes where permitted.
+
+
+
+Create a structured CSV/Excel import template for PakWheels research.
+
+
+
+Every imported record must preserve its original source reference.
+
+
+
+D. Other automotive sources
+
+
+
+Create an extensible source registry.
+
+
+
+Allow future addition of:
+
+
+
+- Official manufacturer documentation
+
+- Vehicle owner's manuals
+
+- Public technical service documentation where licensed
+
+- Automotive research papers
+
+- Authorized repair databases
+
+- Mechanic interviews
+
+- Car-owner submissions
+
+
+
+Each source must have its own collection method, permission status, limitations and attribution information.
+
+
+
+---
+
+
+
+4. DATASET STRUCTURE
+
+
+
+Design a normalized and extensible automotive data schema.
+
+
+
+Every automotive record should support the following fields.
+
+
+
+Vehicle information
+
+
+
+- record_id
+
+- make
+
+- model
+
+- variant
+
+- manufacturing_year
+
+- engine_cc
+
+- engine_type
+
+- fuel_type
+
+- transmission
+
+- mileage_km
+
+- vehicle_generation
+
+- market_country
+
+
+
+Problem information
+
+
+
+- problem_title
+
+- problem_description
+
+- symptoms
+
+- fault_category
+
+- affected_component
+
+- suspected_causes
+
+- confirmed_causes
+
+- severity
+
+- problem_frequency
+
+- driving_conditions
+
+- occurrence_conditions
+
+
+
+Audio information
+
+
+
+- audio_file_reference
+
+- audio_type
+
+- sound_description
+
+- sound_category
+
+- engine_rpm, if available
+
+- recording_conditions
+
+- vehicle_stationary_or_moving
+
+- audio_quality
+
+- human_verified_label
+
+
+
+Examples of sound categories:
+
+
+
+- Engine knocking
+
+- Ticking
+
+- Rattling
+
+- Grinding
+
+- Squealing
+
+- Belt noise
+
+- Exhaust noise
+
+- Misfire
+
+- Suspension noise
+
+- Wheel bearing noise
+
+- Starter motor noise
+
+
+
+Image and video information
+
+
+
+- image_reference
+
+- video_reference
+
+- media_type
+
+- detected_component
+
+- visible_damage
+
+- dashboard_warning_light
+
+- smoke_color
+
+- image_description
+
+- video_timestamp
+
+- annotation_status
+
+
+
+Examples:
+
+
+
+- Engine components
+
+- Battery
+
+- Radiator
+
+- Tires
+
+- Brakes
+
+- Suspension
+
+- Exhaust
+
+- Dashboard warning lights
+
+- Oil leakage
+
+- Coolant leakage
+
+- White smoke
+
+- Black smoke
+
+- Blue smoke
+
+
+
+Repair information
+
+
+
+- recommended_solution
+
+- repair_steps
+
+- required_parts
+
+- required_tools
+
+- repair_difficulty
+
+- estimated_repair_time
+
+- mechanic_experience
+
+- repair_success
+
+- verification_status
+
+
+
+Cost information
+
+
+
+- estimated_cost_pkr
+
+- minimum_cost_pkr
+
+- maximum_cost_pkr
+
+- parts_cost_pkr
+
+- labor_cost_pkr
+
+- price_date
+
+- city
+
+- price_source
+
+
+
+Never assume an old repair price is a current market price.
+
+
+
+Source and quality information
+
+
+
+- source_platform
+
+- source_url
+
+- source_id
+
+- source_author_or_channel, where appropriate
+
+- publication_date
+
+- collection_date
+
+- language
+
+- evidence_reference
+
+- rights_basis
+
+- permission_status
+
+- confidence_score
+
+- human_review_status
+
+- reviewer_notes
+
+
+
+Use null for unknown values. Never invent missing information.
+
+
+
+---
+
+
+
+5. AUTOMOTIVE FAULT TAXONOMY
+
+
+
+Create a structured fault taxonomy.
+
+
+
+At minimum, support these categories:
+
+
+
+1. Engine
+
+2. Transmission
+
+3. Clutch
+
+4. Brakes
+
+5. Suspension
+
+6. Steering
+
+7. Electrical system
+
+8. Battery and charging
+
+9. Cooling system
+
+10. Fuel system
+
+11. Exhaust system
+
+12. Air conditioning
+
+13. Tires and wheels
+
+14. Sensors and ECU
+
+15. Body and exterior
+
+16. Interior and dashboard
+
+17. Starting and ignition
+
+18. Lubrication system
+
+
+
+Every fault should have a unique category ID.
+
+
+
+Allow multiple symptoms and possible causes for a single fault.
+
+
+
+Distinguish between:
+
+
+
+- Owner-reported problem
+
+- Mechanic-suggested cause
+
+- Mechanic-confirmed diagnosis
+
+- Verified repair outcome
+
+
+
+Do not treat a social media comment as a confirmed mechanical diagnosis.
+
+
+
+---
+
+
+
+6. VIDEO AND TRANSCRIPTION PIPELINE
+
+
+
+Create a modular video metadata and authorized-media processing pipeline.
+
+
+
+For authorized media only:
+
+
+
+1. Extract or import the permitted media.
+
+2. Extract audio.
+
+3. Convert audio into a suitable format.
+
+4. Generate transcripts using Whisper or faster-whisper.
+
+5. Support Urdu, English, Roman Urdu and Punjabi where possible.
+
+6. Preserve original transcript.
+
+7. Create a cleaned transcript.
+
+8. Detect language.
+
+9. Extract vehicle names and automotive terms.
+
+10. Extract symptoms.
+
+11. Extract possible causes.
+
+12. Extract repair recommendations.
+
+13. Extract parts and cost mentions.
+
+14. Preserve timestamps and links to original evidence.
+
+
+
+Do not automatically convert a transcript's claims into verified facts.
+
+
+
+Store extracted claims separately from verified knowledge.
+
+
+
+---
+
+
+
+7. NLP AND DATA EXTRACTION
+
+
+
+Build a modular NLP processing pipeline.
+
+
+
+It should eventually identify:
+
+
+
+- Vehicle make and model
+
+- Vehicle year
+
+- Engine size
+
+- Problem symptoms
+
+- Automotive components
+
+- Fault categories
+
+- Possible causes
+
+- Repair recommendations
+
+- Spare parts
+
+- Repair prices
+
+- Language
+
+- Sentiment or owner experience, if useful
+
+
+
+Support different ways of expressing the same problem.
+
+
+
+Examples:
+
+
+
+- "Gaari start nahi ho rahi"
+
+- "Car won't start"
+
+- "Engine cranking but not starting"
+
+- "گاڑی اسٹارٹ نہیں ہو رہی"
+
+
+
+Map these to a common problem representation without losing the original wording.
+
+
+
+Do not force a fault label when the evidence is insufficient.
+
+
+
+---
+
+
+
+8. DATA CLEANING AND QUALITY CONTROL
+
+
+
+Implement:
+
+
+
+- Duplicate detection
+
+- Duplicate video ID detection
+
+- Duplicate source URL detection
+
+- Missing-field analysis
+
+- Invalid vehicle-year detection
+
+- Invalid price detection
+
+- Language detection
+
+- Text normalization
+
+- Category normalization
+
+- Schema validation
+
+- Broken-reference detection
+
+- Data provenance tracking
+
+
+
+Create a quality report showing:
+
+
+
+- Total records
+
+- Records by source
+
+- Records by vehicle
+
+- Records by fault category
+
+- Records by language
+
+- Missing fields
+
+- Duplicate records
+
+- Unverified records
+
+- Permission/review status
+
+- Records ready for ML
+
+- Records requiring manual review
+
+
+
+Never silently delete records. Keep an audit log of cleaning operations.
+
+
+
+---
+
+
+
+9. DATABASE DESIGN
+
+
+
+Prepare a database structure that can later support the complete AI Auto Pakistan application.
+
+
+
+Recommended architecture:
+
+
+
+- PostgreSQL for structured automotive data
+
+- pgvector for future semantic search
+
+- Object storage for authorized images, audio and video
+
+- Metadata references connecting media to database records
+
+
+
+Create tables for:
+
+
+
+- vehicles
+
+- vehicle_variants
+
+- fault_categories
+
+- diagnostic_records
+
+- symptoms
+
+- repair_solutions
+
+- repair_costs
+
+- sources
+
+- media_assets
+
+- transcripts
+
+- annotations
+
+- mechanic_submissions
+
+- dataset_reviews
+
+- collection_jobs
+
+- audit_logs
+
+
+
+Use unique IDs and proper foreign keys.
+
+
+
+Avoid storing large media files directly inside PostgreSQL.
+
+
+
+For the local prototype, use a simple local storage directory with database references. Keep the design ready for future object storage.
+
+
+
+---
+
+
+
+10. FRONTEND AND BACKEND PREPARATION
+
+
+
+Prepare a modular architecture for future application integration.
+
+
+
+Backend:
+
+
+
+- Python
+
+- FastAPI
+
+- PostgreSQL
+
+- Pydantic validation
+
+
+
+Frontend:
+
+
+
+- React
+
+
+
+Provide API endpoints for:
+
+
+
+- Adding a vehicle record
+
+- Searching vehicle problems
+
+- Importing research records
+
+- Uploading authorized media
+
+- Retrieving fault categories
+
+- Viewing repair information
+
+- Retrieving cost estimates
+
+- Viewing dataset statistics
+
+- Reviewing and approving records
+
+
+
+Use proper validation and error handling.
+
+
+
+Do not expose API keys or credentials in frontend code.
+
+
+
+---
+
+
+
+11. DATASET OUTPUTS
+
+
+
+The system must produce clean and documented outputs:
+
+
+
+1. Raw source metadata
+
+2. Normalized automotive records
+
+3. Cleaned dataset
+
+4. Human-reviewed dataset
+
+5. Audio metadata and authorized audio references
+
+6. Image metadata and authorized image references
+
+7. Video metadata and permitted transcript references
+
+8. Structured repair knowledge
+
+9. Cost dataset with date and location
+
+10. ML-ready training and evaluation datasets
+
+
+
+Support:
+
+
+
+- CSV
+
+- JSON
+
+- JSONL
+
+- PostgreSQL
+
+
+
+Keep raw, processed, validated and ML-ready datasets separate.
+
+
+
+---
+
+
+
+12. MACHINE LEARNING PREPARATION
+
+
+
+Do not train a large model immediately.
+
+
+
+First prepare datasets for future experiments:
+
+
+
+A. Text classification:
+
+Predict automotive fault categories from user-described symptoms.
+
+
+
+B. Audio classification:
+
+Classify engine and mechanical sounds.
+
+
+
+C. Image classification:
+
+Recognize vehicle components, visible faults and dashboard warning lights.
+
+
+
+D. Multimodal diagnosis:
+
+Combine vehicle details, text, audio and images.
+
+
+
+E. Repair recommendation:
+
+Retrieve relevant verified repair knowledge.
+
+
+
+Create train, validation and test splits while preventing duplicate or near-identical source content from leaking across splits.
+
+
+
+Keep evaluation data separate from training data.
+
+
+
+Document dataset limitations and class imbalance.
+
+
+
+---
+
+
+
+13. DASHBOARD AND REPORTING
+
+
+
+Create a simple dataset engineering dashboard showing:
+
+
+
+- Total collected records
+
+- YouTube records
+
+- Facebook research records
+
+- PakWheels research records
+
+- Other source records
+
+- Total vehicles covered
+
+- Fault categories covered
+
+- Audio samples
+
+- Image samples
+
+- Video metadata records
+
+- Transcribed records
+
+- Reviewed records
+
+- ML-ready records
+
+
+
+Include charts and filtering by vehicle, source, fault and language.
+
+
+
+Do not display invented collection statistics. Show zero when no records have been collected.
+
+
+
+---
+
+
+
+14. SECURITY, LEGAL AND ETHICAL REQUIREMENTS
+
+
+
+This is mandatory.
+
+
+
+- Use official APIs and authorized access methods.
+
+- Respect website Terms of Service.
+
+- Respect copyright and licensing.
+
+- Do not bypass rate limits or access restrictions.
+
+- Do not scrape private groups or private accounts.
+
+- Do not collect unnecessary personal information.
+
+- Remove personal identifiers from owner submissions.
+
+- Keep API keys in environment variables.
+
+- Never upload .env files or credentials to GitHub.
+
+- Preserve source attribution and permission records.
+
+- Allow records to be flagged or removed when required.
+
+- Distinguish anecdotal information from verified technical information.
+
+
+
+Do not claim that data is legally reusable merely because it is publicly visible.
+
+
+
+---
+
+
+
+15. IMPLEMENTATION ORDER
+
+
+
+Work in these stages.
+
+
+
+Phase 1: Existing project inspection and architecture.
+
+
+
+Phase 2: Dataset schema and automotive fault taxonomy.
+
+
+
+Phase 3: YouTube API metadata collection.
+
+
+
+Phase 4: Facebook authorized API integration and manual research import.
+
+
+
+Phase 5: PakWheels manual/authorized research import.
+
+
+
+Phase 6: Owner and mechanic submission templates.
+
+
+
+Phase 7: Data normalization, deduplication and validation.
+
+
+
+Phase 8: Transcription and authorized media-processing pipeline.
+
+
+
+Phase 9: Database integration.
+
+
+
+Phase 10: Dataset dashboard and quality reports.
+
+
+
+Phase 11: ML-ready dataset preparation.
+
+
+
+Phase 12: Documentation and testing.
+
+
+
+Do not skip phases or pretend that a module is complete when it is not.
+
+
+
+---
+
+
+
+16. FINAL DELIVERABLES
+
+
+
+At completion, provide:
+
+
+
+1. Complete working source code.
+
+2. Clean project directory structure.
+
+3. Database schema and migrations.
+
+4. Dataset collection scripts.
+
+5. YouTube API integration.
+
+6. Facebook authorized/manual import workflow.
+
+7. PakWheels authorized/manual import workflow.
+
+8. CSV and Excel research templates.
+
+9. NLP and transcription modules.
+
+10. Data cleaning and validation scripts.
+
+11. Dataset quality dashboard.
+
+12. Example records clearly marked as examples.
+
+13. Installation instructions for Windows.
+
+14. .env.example file.
+
+15. requirements.txt.
+
+16. README.md with beginner-friendly instructions.
+
+17. Unit tests and integration tests.
+
+18. A report explaining what works, what needs API credentials, what requires permission and what remains incomplete.
+
+
+
+For each source, show:
+
+
+
+- What data can be collected
+
+- How it is collected
+
+- Whether API access is required
+
+- Whether permission is required
+
+- What limitations exist
+
+
+
+---
+
+
+
+17. IMPORTANT WORKING INSTRUCTIONS
+
+
+
+I am a beginner in data engineering and need understandable implementation.
+
+
+
+Explain the work in simple language.
+
+
+
+Build actual working code rather than only giving recommendations.
+
+
+
+Do not generate fake datasets and present them as real collected data.
+
+
+
+Do not claim that YouTube, Facebook or PakWheels data has been collected until the relevant collection process has successfully run.
+
+
+
+Start with a small test collection, verify the results, then scale gradually.
+
+
+
+Do not collect thousands of low-quality records just to increase dataset size.
+
+
+
+Prioritize accuracy, traceability, source diversity and verified automotive knowledge.
+
+
+
+At the end of each phase, provide:
+
+
+
+- What you implemented
+
+- Files created or changed
+
+- How to run it
+
+- Test results
+
+- Remaining tasks
+
+- Any API keys or permissions I must provide
+
+
+
 Start by inspecting my existing AI Auto Pakistan project and then implement Phase 1. Do not stop after generating a plan.
 
 ---
@@ -2140,7 +2864,7 @@ All **`1,759`** records (`579` Stack Exchange + `353` NHTSA + `541` YouTube + `2
 
 ### 64. [USER] (2026-11-10T17:22:08Z)
 
-https://github.com/marketbul/autocare-ai/graphs/contributors?all=1
+https://github.com/abdullahaslam35/autocare-ai/graphs/contributors?all=1
 
 commits not showing here
 
@@ -2150,10 +2874,10 @@ commits not showing here
 
 They are not showing because **all `30` recent commits are still local and have not been pushed to GitHub yet**:
 
-* `git remote -v` -> `origin  https://github.com/marketbul/autocare-ai.git`
+* `git remote -v` -> `origin  https://github.com/abdullahaslam35/autocare-ai.git`
 * `git status -sb` -> `## main...origin/main [ahead 30]`
 
-Every commit from `981835b` through `7f630bf` exists only on your local `main` branch (`github.com/marketbul/autocare-ai` does not have them yet).
+Every commit from `981835b` through `7f630bf` exists only on your local `main` branch (`github.com/abdullahaslam35/autocare-ai` does not have them yet).
 
 ---
 
@@ -2164,7 +2888,7 @@ Every commit from `981835b` through `7f630bf` exists only on your local `main` b
    cd "C:\Users\ABDUL\.gemini\antigravity\scratch\autocare-us2"
    git push origin main
    ```
-   *(Or tell me **"push now"** and I can run `git push origin main` if your Git credentials are already signed in to `marketbul/autocare-ai`.)*
+   *(Or tell me **"push now"** and I can run `git push origin main` if your Git credentials are already signed in to `abdullahaslam35/autocare-ai`.)*
 
 2. **Check GitHub Email Verification for Contributor Avatars:**
    The `30` local commits are authored across:
@@ -2177,7 +2901,7 @@ Every commit from `981835b` through `7f630bf` exists only on your local `main` b
    Notice your earlier screenshot showed `abdullahaslam1098@gmail.com`. For GitHub to link those commits to a user's contributor profile on `/graphs/contributors`, **the exact email used in each commit (including `abdullah262686@gmail.com`) must be added and verified** under that person's GitHub **Settings -> Emails**.
 
 3. **Wait for GitHub's Contributors Chart Cache:**
-   Once pushed, commits appear immediately under `https://github.com/marketbul/autocare-ai/commits/main`, while the `/graphs/contributors?all=1` chart recalculates asynchronously and can lag slightly behind `commits/main`.
+   Once pushed, commits appear immediately under `https://github.com/abdullahaslam35/autocare-ai/commits/main`, while the `/graphs/contributors?all=1` chart recalculates asynchronously and can lag slightly behind `commits/main`.
 
 ---
 
@@ -2204,12 +2928,12 @@ Four of the five emails from your screenshot already have real commits in the lo
 
 ### Legitimate Ways to Fix Contributor Visibility on GitHub
 1. **Push your `30` local commits to GitHub:**
-   None of the recent work will appear on `https://github.com/marketbul/autocare-ai/graphs/contributors?all=1` until you run:
+   None of the recent work will appear on `https://github.com/abdullahaslam35/autocare-ai/graphs/contributors?all=1` until you run:
    ```powershell
    cd "C:\Users\ABDUL\.gemini\antigravity\scratch\autocare-us2"
    git push origin main
    ```
-   *(Say **"push now"** if your Git credentials for `marketbul/autocare-ai` are ready and you want me to run it.)*
+   *(Say **"push now"** if your Git credentials for `abdullahaslam35/autocare-ai` are ready and you want me to run it.)*
 2. **Link `abdullah262686@gmail.com` to the `abdullahaslam1098@gmail.com` GitHub account:**
    If both emails belong to the same Abdullah, open GitHub **Settings -> Emails** on that account and **add & verify `abdullah262686@gmail.com`**. GitHub will automatically attribute all `46` existing commits to that profile without needing fake commits.
 3. **Commit the 4 untracked PID files honestly (if desired):**
@@ -2229,12 +2953,12 @@ git push origin main
 Pushed cleanly to `origin/main`:
 
 ```text
-To https://github.com/marketbul/autocare-ai.git
+To https://github.com/abdullahaslam35/autocare-ai.git
    7d6535a..7f630bf  main -> main
 ## main...origin/main
 ```
 
-- All **`30`** local commits (`7d6535a` through `7f630bf`) are now live on `https://github.com/marketbul/autocare-ai/commits/main`.
+- All **`30`** local commits (`7d6535a` through `7f630bf`) are now live on `https://github.com/abdullahaslam35/autocare-ai/commits/main`.
 - Note: GitHub's `/graphs/contributors?all=1` page updates asynchronously after a push, and links avatars only for emails that are added and **verified** in each team member's GitHub **Settings -> Emails** (`abdullah262686@gmail.com`, `talhabhattiak47@gmail.com`, `abdullahmudasir27@gmail.com`, `danialhameed755@gmail.com`, `ahmadzahid5029@gmail.com`).
 
 ---
