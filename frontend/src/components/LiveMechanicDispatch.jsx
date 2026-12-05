@@ -1,5 +1,22 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { post } from "../api/client";
+import { Icon } from "./Icons";
+
+const CITY_COORDS = {
+  Lahore: { lat: 31.5204, lon: 74.3587 },
+  Karachi: { lat: 24.8607, lon: 67.0011 },
+  Islamabad: { lat: 33.6844, lon: 73.0479 },
+  Rawalpindi: { lat: 33.5651, lon: 73.0169 },
+};
+
+const SPECIALTY_PILLS = [
+  { key: "all", label: "Auto-Matched", icon: Icon.diagnostic },
+  { key: "engine_cooling", label: "Engine & Cooling", icon: Icon.thermometer },
+  { key: "brakes_hydraulics", label: "Brakes & Chassis", icon: Icon.alertTriangle },
+  { key: "hvac_air_conditioning", label: "AC & Climate", icon: Icon.snowflake },
+  { key: "bodywork_denting", label: "Body & Denting", icon: Icon.shield },
+  { key: "efi_electrical", label: "General & EFI", icon: Icon.bolt },
+];
 
 export default function LiveMechanicDispatch({
   dtcCode = null,
@@ -9,68 +26,16 @@ export default function LiveMechanicDispatch({
 }) {
   const [loading, setLoading] = useState(false);
   const [city, setCity] = useState(initialCity);
-  const [userCoords, setUserCoords] = useState({ lat: 31.5204, lon: 74.3587 }); // Default Lahore
-  const [locationStatus, setLocationStatus] = useState("Preset Location (Lahore Hub)");
+  const [userCoords, setUserCoords] = useState(CITY_COORDS[initialCity] || CITY_COORDS.Lahore);
   const [isLiveGps, setIsLiveGps] = useState(false);
+  const [locationStatus, setLocationStatus] = useState(`Preset Hub (${initialCity})`);
   const [dispatchData, setDispatchData] = useState(null);
   const [selectedWorkshop, setSelectedWorkshop] = useState(null);
   const [error, setError] = useState(null);
 
-  // New UI controls for compact scroll & custom selection
   const [isExpanded, setIsExpanded] = useState(true);
-  const [viewMode, setViewMode] = useState("compact"); // 'compact' | 'list' | 'map'
+  const [viewMode, setViewMode] = useState("compact"); // "compact" | "list" | "map"
   const [selectedSpecialtyFilter, setSelectedSpecialtyFilter] = useState("all");
-
-  // Preset Pakistani City Coordinates
-  const CITY_COORDS = {
-    Lahore: { lat: 31.5204, lon: 74.3587, name: "Lahore (Bilal Gunj / Montgomery Rd)" },
-    Karachi: { lat: 24.8607, lon: 67.0011, name: "Karachi (Shershah / Plaza)" },
-    Islamabad: { lat: 33.6844, lon: 73.0479, name: "Islamabad (Sector I-9 / G-10)" },
-    Rawalpindi: { lat: 33.5651, lon: 73.0169, name: "Rawalpindi (Sultan ka Khoo / Peshawar Rd)" },
-  };
-
-  const SPECIALTY_PILLS = [
-    { key: "all", label: "🌟 Auto-Matched", icon: "🎯" },
-    { key: "engine_cooling", label: "Engine & Cooling", icon: "🔧" },
-    { key: "brakes_hydraulics", label: "Brakes & Suspension", icon: "🛑" },
-    { key: "hvac_air_conditioning", label: "AC & Climate", icon: "❄️" },
-    { key: "bodywork_denting", label: "Body & Denting", icon: "🎨" },
-    { key: "efi_electrical", label: "General & EFI", icon: "⚡" },
-  ];
-
-  // Request browser live GPS
-  function requestLiveLocation() {
-    if (!navigator.geolocation) {
-      setLocationStatus("Geolocation is not supported by your browser");
-      return;
-    }
-    setLocationStatus("Acquiring Live GPS coordinates…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        setUserCoords(coords);
-        setIsLiveGps(true);
-        setLocationStatus(`📍 Live GPS Active (±${Math.round(pos.coords.accuracy)}m)`);
-        fetchRecommendations(coords.lat, coords.lon, city);
-      },
-      (err) => {
-        setIsLiveGps(false);
-        setLocationStatus(`GPS permission denied (${err.message}). Using preset.`);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }
-
-  function handleCityChange(newCity) {
-    setCity(newCity);
-    if (CITY_COORDS[newCity]) {
-      const coords = { lat: CITY_COORDS[newCity].lat, lon: CITY_COORDS[newCity].lon };
-      setUserCoords(coords);
-      setIsLiveGps(false);
-      setLocationStatus(`Preset Location (${newCity} Hub)`);
-      fetchRecommendations(coords.lat, coords.lon, newCity);
-    }
-  }
 
   async function fetchRecommendations(lat = userCoords.lat, lon = userCoords.lon, targetCity = city) {
     setLoading(true);
@@ -98,9 +63,42 @@ export default function LiveMechanicDispatch({
 
   useEffect(() => {
     fetchRecommendations();
-  }, [dtcCode, symptomQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dtcCode, symptomQuery, vehicleMake]);
 
-  // Filter recommendations if user chooses another specialty
+  function requestLiveLocation() {
+    if (!navigator.geolocation) {
+      setLocationStatus("Browser geolocation unavailable");
+      return;
+    }
+    setLocationStatus("Acquiring GPS coordinates...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setUserCoords(coords);
+        setIsLiveGps(true);
+        setLocationStatus(`Live GPS Active (±${Math.round(pos.coords.accuracy)}m)`);
+        fetchRecommendations(coords.lat, coords.lon, city);
+      },
+      (err) => {
+        setIsLiveGps(false);
+        setLocationStatus(`GPS unavailable (${err.message})`);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function handleCityChange(newCity) {
+    setCity(newCity);
+    const coords = CITY_COORDS[newCity];
+    if (coords) {
+      setUserCoords(coords);
+      setIsLiveGps(false);
+      setLocationStatus(`Preset Hub (${newCity})`);
+      fetchRecommendations(coords.lat, coords.lon, newCity);
+    }
+  }
+
   const displayedWorkshops = (dispatchData?.recommendations || []).filter((w) => {
     if (selectedSpecialtyFilter === "all") return true;
     if (selectedSpecialtyFilter === "brakes_hydraulics") {
@@ -115,152 +113,78 @@ export default function LiveMechanicDispatch({
   const activeWorkshop = selectedWorkshop || (displayedWorkshops.length > 0 ? displayedWorkshops[0] : null);
 
   return (
-    <div style={{
-      background: "var(--surface-1, #1e293b)",
-      border: "1px solid var(--border, #334155)",
-      borderRadius: "14px",
-      padding: "16px 20px",
-      margin: "16px 0",
-      color: "var(--text-primary, #f8fafc)",
-      boxShadow: "0 4px 20px rgba(0,0,0,0.22)",
-      transition: "all 0.2s ease"
-    }}>
-      {/* Header Bar with Collapse Toggle */}
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexWrap: "wrap",
-        gap: "10px",
-        paddingBottom: isExpanded ? "12px" : "0",
-        borderBottom: isExpanded ? "1px solid #334155" : "none"
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <span style={{ fontSize: "20px" }}>🛠️</span>
+    <div className="dispatch-card">
+      <div className={`dispatch-header ${isExpanded ? "is-open" : ""}`}>
+        <div className="dispatch-title-row">
+          <div className="dispatch-icon-box">{Icon.wrench}</div>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <h3 style={{ margin: 0, fontSize: "15.5px", fontWeight: "700", color: "var(--text-primary)" }}>
                 Specialist Workshop Dispatch
               </h3>
-              <span style={{
-                background: isLiveGps ? "#05966920" : "#0284c720",
-                color: isLiveGps ? "#10b981" : "#38bdf8",
-                border: `1px solid ${isLiveGps ? "#059669" : "#0284c7"}`,
-                padding: "2px 8px",
-                borderRadius: "10px",
-                fontSize: "11px",
-                fontWeight: "600"
-              }}>
-                {isLiveGps ? "● LIVE GPS" : "● 5 HUBS READY"}
+              <span className={`pill ${isLiveGps ? "pill-ok" : "badge-accent"}`}>
+                <span className="car-pulse-dot" />
+                <span>{locationStatus}</span>
               </span>
             </div>
             {!isExpanded && activeWorkshop && (
-              <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#38bdf8" }}>
-                Matched: <b>{activeWorkshop.name}</b> ({activeWorkshop.distance_km} km) · 📞 {activeWorkshop.contact}
+              <p style={{ margin: "3px 0 0", fontSize: "12.5px", color: "var(--text-secondary)" }}>
+                Best Match: <b>{activeWorkshop.name}</b> ({activeWorkshop.distance_km} km) &bull; {activeWorkshop.contact}
               </p>
             )}
           </div>
         </div>
 
-        {/* Action Controls & Minimize Button */}
-        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+        <div className="dispatch-controls">
           {isExpanded && (
             <>
-              <button
-                type="button"
-                onClick={requestLiveLocation}
-                title="Locate via GPS"
-                style={{
-                  background: "#0284c7",
-                  color: "#ffffff",
-                  border: "none",
-                  padding: "6px 12px",
-                  borderRadius: "6px",
-                  fontSize: "11.5px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px"
-                }}
-              >
-                <span>🎯</span> GPS
+              <button type="button" className="btn btn-primary" onClick={requestLiveLocation} style={{ padding: "6px 12px", fontSize: "12px" }}>
+                <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.mapPin}</span>
+                <span>Use GPS</span>
               </button>
-
               <select
                 value={city}
                 onChange={(e) => handleCityChange(e.target.value)}
-                style={{
-                  background: "#0f172a",
-                  color: "#f8fafc",
-                  border: "1px solid #475569",
-                  padding: "6px 10px",
-                  borderRadius: "6px",
-                  fontSize: "11.5px"
-                }}
+                className="dispatch-select"
+                aria-label="Workshop city"
               >
-                <option value="Lahore">Lahore</option>
-                <option value="Karachi">Karachi</option>
-                <option value="Islamabad">Islamabad</option>
-                <option value="Rawalpindi">Rawalpindi</option>
+                {Object.keys(CITY_COORDS).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
               </select>
             </>
           )}
 
-          {/* Expand / Collapse Button to prevent huge scrolling */}
           <button
             type="button"
+            className="btn"
             onClick={() => setIsExpanded(!isExpanded)}
-            style={{
-              background: "#334155",
-              color: "#f8fafc",
-              border: "none",
-              padding: "6px 12px",
-              borderRadius: "6px",
-              fontSize: "11.5px",
-              fontWeight: "600",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "4px"
-            }}
+            style={{ padding: "6px 12px", fontSize: "12px" }}
           >
-            <span>{isExpanded ? "▲ Collapse" : "▼ Choose Specialist"}</span>
+            <span className="svg-inline" style={{ width: "14px", height: "14px" }}>
+              {isExpanded ? Icon.chevronUp : Icon.chevronDown}
+            </span>
+            <span>{isExpanded ? "Collapse" : "Choose Specialist"}</span>
           </button>
         </div>
       </div>
 
-      {/* Main Expanded View */}
       {isExpanded && (
-        <div style={{ marginTop: "12px" }}>
-          {/* Subsystem & Specialty Selector Pills ("Choose other things") */}
-          <div style={{ marginBottom: "14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <span style={{ fontSize: "11px", color: "#94a3b8", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                Choose Automotive System:
-              </span>
-
-              {/* View Mode Switcher Pills */}
-              <div style={{ display: "flex", gap: "4px", background: "#0f172a", padding: "2px", borderRadius: "6px", border: "1px solid #334155" }}>
+        <div style={{ marginTop: "14px", display: "grid", gap: "14px" }}>
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+              <span className="eyebrow" style={{ marginBottom: 0 }}>Automotive Subsystem Filter</span>
+              <div className="dispatch-tabs">
                 {[
-                  { id: "compact", label: "✨ Featured Card" },
-                  { id: "list", label: "📋 Compare All 5" },
-                  { id: "map", label: "🗺️ Map Radar" }
+                  { id: "compact", label: "Recommended" },
+                  { id: "list", label: "Compare All 5" },
+                  { id: "map", label: "Map View" },
                 ].map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => setViewMode(m.id)}
-                    style={{
-                      background: viewMode === m.id ? "#0284c7" : "transparent",
-                      color: viewMode === m.id ? "#fff" : "#94a3b8",
-                      border: "none",
-                      padding: "3px 8px",
-                      borderRadius: "4px",
-                      fontSize: "11px",
-                      fontWeight: viewMode === m.id ? "700" : "500",
-                      cursor: "pointer"
-                    }}
+                    className={`dispatch-tab-btn ${viewMode === m.id ? "is-active" : ""}`}
                   >
                     {m.label}
                   </button>
@@ -268,38 +192,24 @@ export default function LiveMechanicDispatch({
               </div>
             </div>
 
-            {/* Specialty Pills */}
-            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+            <div className="dispatch-filter-chips">
               {SPECIALTY_PILLS.map((pill) => {
-                const isActive = selectedSpecialtyFilter === pill.key;
+                const active = selectedSpecialtyFilter === pill.key;
                 return (
                   <button
                     key={pill.key}
                     type="button"
+                    className={`dispatch-chip ${active ? "is-active" : ""}`}
                     onClick={() => {
                       setSelectedSpecialtyFilter(pill.key);
-                      // Auto-select corresponding workshop
                       const found = (dispatchData?.recommendations || []).find((w) => {
                         if (pill.key === "all") return true;
                         return w.matched_specialty === pill.key || w.name.toLowerCase().includes(pill.key.slice(0, 4));
                       });
                       if (found) setSelectedWorkshop(found);
                     }}
-                    style={{
-                      background: isActive ? "rgba(56, 189, 248, 0.15)" : "#0f172a",
-                      color: isActive ? "#38bdf8" : "#cbd5e1",
-                      border: `1px solid ${isActive ? "#38bdf8" : "#334155"}`,
-                      borderRadius: "20px",
-                      padding: "4px 10px",
-                      fontSize: "11.5px",
-                      fontWeight: isActive ? "700" : "500",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "5px"
-                    }}
                   >
-                    <span>{pill.icon}</span>
+                    <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{pill.icon}</span>
                     <span>{pill.label}</span>
                   </button>
                 );
@@ -308,191 +218,112 @@ export default function LiveMechanicDispatch({
           </div>
 
           {loading && (
-            <div style={{ textAlign: "center", padding: "16px 0", color: "#94a3b8", fontSize: "12px" }}>
-              🔄 Updating specialist workshop calculations…
+            <div className="notice" style={{ textAlign: "center" }}>
+              Calculating distance and capability scores...
             </div>
           )}
 
-          {error && (
-            <div style={{ background: "#ef444420", border: "1px solid #ef4444", padding: "8px 12px", borderRadius: "6px", color: "#fca5a5", fontSize: "12px", margin: "10px 0" }}>
-              ⚠️ {error}
-            </div>
-          )}
+          {error && <div className="alert alert-warn">{error}</div>}
 
           {dispatchData && !loading && (
-            <div>
-              {/* Option 1: COMPACT FEATURED CARD (Default: takes minimal screen space, zero scroll inflation) */}
+            <>
               {viewMode === "compact" && activeWorkshop && (
-                <div style={{
-                  background: "#0f172a",
-                  border: "1px solid #0284c7",
-                  borderRadius: "10px",
-                  padding: "14px 16px",
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                  gap: "14px",
-                  alignItems: "center"
-                }}>
+                <div className="dispatch-featured">
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span style={{ background: "#0284c7", color: "#fff", padding: "2px 8px", borderRadius: "12px", fontSize: "11px", fontWeight: "bold" }}>
-                        RECOMMENDED
-                      </span>
-                      <span style={{ color: "#10b981", fontSize: "11.5px", fontWeight: "700" }}>
-                        {Math.round(activeWorkshop.composite_score * 100)}% Match
-                      </span>
-                      <span style={{ color: "#94a3b8", fontSize: "11.5px" }}>
-                        🚗 {activeWorkshop.distance_km} km away
-                      </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                      <span className="pill badge-accent">TOP MATCH</span>
+                      <span className="pill pill-ok">{Math.round(activeWorkshop.composite_score * 100)}% Fit</span>
+                      <span className="small muted">{activeWorkshop.distance_km} km away</span>
                     </div>
 
-                    <h4 style={{ margin: "6px 0 2px", fontSize: "15px", color: "#f8fafc" }}>
+                    <h4 style={{ margin: "8px 0 4px", fontSize: "16px", fontWeight: "700", color: "var(--text-primary)" }}>
                       {activeWorkshop.name}
                     </h4>
-                    <p style={{ margin: "0 0 6px", fontSize: "12px", color: "#94a3b8" }}>
-                      📍 {activeWorkshop.area}, {activeWorkshop.city} &bull; ⭐ {activeWorkshop.rating} / 5.0 ({activeWorkshop.review_count} reviews)
+
+                    <p style={{ margin: "0 0 8px", fontSize: "12.5px", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                      <span>{activeWorkshop.area}, {activeWorkshop.city}</span>
+                      <span>&bull;</span>
+                      <span className="svg-inline" style={{ width: "13px", height: "13px", color: "var(--warning)" }}>{Icon.star}</span>
+                      <span>{activeWorkshop.rating} ({activeWorkshop.review_count} reviews)</span>
                     </p>
 
-                    <div style={{ fontSize: "11.5px", color: "#38bdf8" }}>
-                      Fair PKR Range: <b>Rs. {activeWorkshop.estimated_pkr_low?.toLocaleString()} – {activeWorkshop.estimated_pkr_high?.toLocaleString()}</b>
+                    <div style={{ fontSize: "12.5px", color: "var(--primary)", fontWeight: "600" }}>
+                      Estimated Benchmark: <span className="mono">Rs. {activeWorkshop.estimated_pkr_low?.toLocaleString()} – {activeWorkshop.estimated_pkr_high?.toLocaleString()}</span>
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    <div style={{ display: "flex", gap: "8px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <div className="dispatch-cta-row">
                       <a
                         href={`tel:${activeWorkshop.contact.split(" ")[0]}`}
-                        style={{
-                          flex: 1,
-                          background: "#059669",
-                          color: "#fff",
-                          textAlign: "center",
-                          padding: "8px 12px",
-                          borderRadius: "6px",
-                          textDecoration: "none",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "6px"
-                        }}
+                        className="btn"
+                        style={{ flex: 1, background: "var(--success)", borderColor: "var(--success)", color: "#ffffff" }}
                       >
-                        <span>📞</span> Call: {activeWorkshop.contact}
+                        <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.phone}</span>
+                        <span>Call Workshop</span>
                       </a>
 
                       <a
                         href={`https://www.google.com/maps/dir/?api=1&origin=${userCoords.lat},${userCoords.lon}&destination=${activeWorkshop.lat},${activeWorkshop.lon}`}
                         target="_blank"
                         rel="noreferrer"
-                        style={{
-                          flex: 1,
-                          background: "#0284c7",
-                          color: "#fff",
-                          textAlign: "center",
-                          padding: "8px 12px",
-                          borderRadius: "6px",
-                          textDecoration: "none",
-                          fontSize: "12px",
-                          fontWeight: "700",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "6px"
-                        }}
+                        className="btn primary"
+                        style={{ flex: 1 }}
                       >
-                        <span>🗺️</span> Turn-by-Turn Route
+                        <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.navigation}</span>
+                        <span>Directions</span>
                       </a>
                     </div>
 
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10.5px", color: "#94a3b8" }}>
-                      <span>Certified OEM: {activeWorkshop.verified_oem?.join(", ")}</span>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode("list")}
-                        style={{ background: "none", border: "none", color: "#38bdf8", cursor: "pointer", textDecoration: "underline", padding: 0, fontSize: "10.5px" }}
-                      >
-                        View all 5 workshops &rarr;
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", color: "var(--text-muted)", flexWrap: "wrap", gap: "6px" }}>
+                      <span>OEM Focus: {activeWorkshop.verified_oem?.join(", ")}</span>
+                      <button type="button" className="link" onClick={() => setViewMode("list")}>
+                        Compare all 5 &rarr;
                       </button>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Option 2: LIST VIEW (Clean, contained height with max-height & internal scroll so page never increases!) */}
               {viewMode === "list" && (
-                <div style={{
-                  maxHeight: "280px",
-                  overflowY: "auto",
-                  paddingRight: "6px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px"
-                }}>
+                <div className="dispatch-list">
                   {displayedWorkshops.map((w, idx) => {
                     const isSelected = activeWorkshop && activeWorkshop.workshop_id === w.workshop_id;
                     return (
                       <div
                         key={w.workshop_id}
+                        className={`dispatch-row ${isSelected ? "is-selected" : ""}`}
                         onClick={() => setSelectedWorkshop(w)}
-                        style={{
-                          background: isSelected ? "#0f172a" : "#1e293b",
-                          border: `1.5px solid ${isSelected ? "#0284c7" : "#334155"}`,
-                          borderRadius: "8px",
-                          padding: "10px 14px",
-                          cursor: "pointer",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                          gap: "8px"
-                        }}
                       >
                         <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                            <span style={{ background: "#0284c7", color: "#fff", width: "18px", height: "18px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: "bold" }}>
-                              {idx + 1}
-                            </span>
-                            <b style={{ fontSize: "13px", color: "#f8fafc" }}>{w.name}</b>
-                            <span style={{ fontSize: "10.5px", color: "#10b981", background: "#10b98120", padding: "1px 6px", borderRadius: "4px" }}>
-                              {Math.round(w.composite_score * 100)}% Match
-                            </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <span className="ref-num">{idx + 1}</span>
+                            <b style={{ fontSize: "13.5px", color: "var(--text-primary)" }}>{w.name}</b>
+                            <span className="pill pill-ok">{Math.round(w.composite_score * 100)}% Fit</span>
                           </div>
-                          <span style={{ fontSize: "11px", color: "#94a3b8", marginLeft: "24px" }}>
-                            📍 {w.area} &bull; 🚗 {w.distance_km} km away &bull; ⭐ {w.rating}
-                          </span>
+                          <div className="small muted" style={{ marginTop: "4px" }}>
+                            {w.area} &bull; {w.distance_km} km away &bull; Rating {w.rating}
+                          </div>
                         </div>
 
-                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                        <div className="dispatch-cta-row">
                           <a
                             href={`tel:${w.contact.split(" ")[0]}`}
-                            style={{
-                              background: "#059669",
-                              color: "#fff",
-                              padding: "4px 10px",
-                              borderRadius: "4px",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              textDecoration: "none"
-                            }}
+                            className="btn"
+                            style={{ padding: "5px 10px", fontSize: "11.5px" }}
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            📞 {w.contact}
+                            {w.contact}
                           </a>
                           <a
                             href={`https://www.google.com/maps/dir/?api=1&origin=${userCoords.lat},${userCoords.lon}&destination=${w.lat},${w.lon}`}
                             target="_blank"
                             rel="noreferrer"
-                            style={{
-                              background: "#0284c7",
-                              color: "#fff",
-                              padding: "4px 8px",
-                              borderRadius: "4px",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              textDecoration: "none"
-                            }}
+                            className="btn primary"
+                            style={{ padding: "5px 10px", fontSize: "11.5px" }}
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            🗺️ Route
+                            Route
                           </a>
                         </div>
                       </div>
@@ -501,44 +332,36 @@ export default function LiveMechanicDispatch({
                 </div>
               )}
 
-              {/* Option 3: MAP RADAR VIEW (Loads only on explicit request, scroll wheel protected) */}
               {viewMode === "map" && activeWorkshop && (
-                <div style={{ background: "#0f172a", border: "1px solid #334155", borderRadius: "10px", padding: "12px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                    <span style={{ fontSize: "12px", color: "#f8fafc", fontWeight: "600" }}>
-                      📍 Map View: {activeWorkshop.name} ({activeWorkshop.distance_km} km road distance)
+                <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: "12px", padding: "12px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
+                    <span style={{ fontSize: "12.5px", fontWeight: "600", color: "var(--text-primary)" }}>
+                      {activeWorkshop.name} ({activeWorkshop.distance_km} km)
                     </span>
                     <a
                       href={`https://www.google.com/maps/dir/?api=1&origin=${userCoords.lat},${userCoords.lon}&destination=${activeWorkshop.lat},${activeWorkshop.lon}`}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ fontSize: "11.5px", color: "#38bdf8", textDecoration: "none" }}
+                      className="link"
+                      style={{ fontSize: "12px" }}
                     >
-                      Open Full Google Maps &rarr;
+                      Open Google Maps &rarr;
                     </a>
                   </div>
-
-                  <div style={{
-                    height: "200px",
-                    borderRadius: "6px",
-                    overflow: "hidden",
-                    border: "1px solid #475569"
-                  }}>
+                  <div style={{ height: "210px", borderRadius: "8px", overflow: "hidden", border: "1px solid var(--border)" }}>
                     <iframe
                       title="OpenStreetMap Dispatch Preview"
                       width="100%"
                       height="100%"
                       frameBorder="0"
                       scrolling="no"
-                      marginHeight="0"
-                      marginWidth="0"
                       src={`https://www.openstreetmap.org/export/embed.html?bbox=${Math.min(userCoords.lon, activeWorkshop.lon) - 0.04}%2C${Math.min(userCoords.lat, activeWorkshop.lat) - 0.04}%2C${Math.max(userCoords.lon, activeWorkshop.lon) + 0.04}%2C${Math.max(userCoords.lat, activeWorkshop.lat) + 0.04}&layer=mapnik&marker=${activeWorkshop.lat}%2C${activeWorkshop.lon}`}
                       style={{ border: 0 }}
                     />
                   </div>
                 </div>
               )}
-            </div>
+            </>
           )}
         </div>
       )}

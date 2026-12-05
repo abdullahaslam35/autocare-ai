@@ -121,7 +121,12 @@ class PriceEstimator:
                 best_score = score
                 best_record = r
 
-        return best_record or (candidates[0] if candidates else None)
+        # Require a real match (part name, subsystem, symptom or OEM part number).
+        # A match only on the counterfeit-warning text (+1) is too weak, and falling
+        # back to the first catalog row used to quote brake pads for unrelated parts.
+        if best_score < 3:
+            return None
+        return best_record
 
     def estimate_exact_price(
         self,

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { getToken, setToken } from "./api/client";
 import { auth, owner } from "./api/diagnose";
+import { Icon } from "./components/Icons";
 import AuthScreen from "./screens/AuthScreen";
 import { UnifiedOwnerDashboard } from "./screens/UnifiedOwnerDashboard";
-import { AskScreen, GarageScreen, HistoryScreen } from "./screens/OwnerScreens";
+import { GarageScreen, HistoryScreen } from "./screens/OwnerScreens";
 import { MyAdviceScreen, ShareAdviceScreen } from "./screens/MechanicScreens";
 import { DamageScreen } from "./screens/DamageScreen";
 import { VerifyScreen } from "./screens/VerifyScreen";
@@ -14,65 +15,65 @@ import { GraphScreen } from "./screens/GraphScreen";
 import { PricingScreen } from "./screens/PricingScreen";
 import { ModelAnalyticsScreen } from "./screens/ModelAnalyticsScreen";
 import { CorpusScreen } from "./screens/CorpusScreen";
-import { BentoDashboardScreen } from "./screens/BentoDashboardScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 
 const BASE = import.meta.env?.BASE_URL ?? "/app/";
 
-const I = {
-  diagnostic: <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/><circle cx="12" cy="12" r="9"/></svg>,
-  bento: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" stroke="currentColor" strokeWidth="1.8" fill="none" /><rect x="14" y="3" width="7" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.8" fill="none" /><rect x="14" y="10" width="7" height="11" rx="2" stroke="currentColor" strokeWidth="1.8" fill="none" /><rect x="3" y="13" width="7" height="8" rx="2" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>,
-  chat: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>,
-  car: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l1.5-4.3A2 2 0 018.4 6.4h7.2a2 2 0 011.9 1.3L19 12M4 12h16v4.5a1 1 0 01-1 1H5a1 1 0 01-1-1V12z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="7.5" cy="14.8" r="1.1" fill="currentColor" /><circle cx="16.5" cy="14.8" r="1.1" fill="currentColor" /></svg>,
-  clock: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>,
-  wrench: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5a4.5 4.5 0 00-4.3 5.9L4 16.6 7.4 20l6.2-6.2a4.5 4.5 0 005.9-4.3l-2.7 2.7-2.9-.7-.7-2.9 2.7-2.7a4.5 4.5 0 00-1.4-.4z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>,
-  list: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>,
-  gauge: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1116 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /><path d="M12 16l4-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>,
-  book: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9a4 4 0 014 4v12H9a4 4 0 01-4-4V4z" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M5 16a4 4 0 014-4h9" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>,
-  check: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M9 13.5l2.2 2.2L15.5 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  users: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M3.5 19a5.5 5.5 0 0111 0M15.5 5.6a3 3 0 010 5.8M17 14.2A5 5 0 0120.5 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>,
-  tag: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="7" cy="7" r="1.5" fill="currentColor" /></svg>,
-  graph: <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><circle cx="18" cy="6" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><circle cx="12" cy="18" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M7.8 7.8l3.4 8.4M16.2 7.8l-3.4 8.4M8.5 6h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>,
-  chart: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 20V10M12 20V4M6 20v-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  corpus: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5a2.5 2.5 0 01-2.5-2.5v-15z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /><path d="M8 7h8M8 11h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>,
-  settings: <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
-  out: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h4a1 1 0 011 1v12a1 1 0 01-1 1h-4M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  sun: <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>,
-  moon: <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>,
-  menu: <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
-  close: <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+function buildNav(role, vehicleCount) {
+  const carBadge = vehicleCount > 0 ? String(vehicleCount) : undefined;
+  const map = {
+    owner: [
+      { section: "Diagnostics" },
+      { href: "#/dashboard", label: "Diagnostic Copilot", short: "Copilot", icon: Icon.diagnostic },
+      { href: "#/verify", label: "Repair Verifier", short: "Verify", icon: Icon.shieldCheck },
+      { href: "#/damage", label: "Damage Check", short: "Damage", icon: Icon.camera },
+      { section: "Vehicle & Market" },
+      { href: "#/cars", label: "My Garage", short: "Garage", icon: Icon.car, badge: carBadge },
+      { href: "#/health", label: "Health & Service", short: "Health", icon: Icon.gauge },
+      { href: "#/pricing", label: "PKR Price Guide", short: "Prices", icon: Icon.tag },
+      { section: "Records & Reasoning" },
+      { href: "#/similar", label: "Similar Cases", short: "Cases", icon: Icon.list },
+      { href: "#/graph", label: "Causal Graph", short: "Graph", icon: Icon.graph },
+      { href: "#/history", label: "History & Reports", short: "History", icon: Icon.clock },
+      { href: "#/analytics", label: "RAG & Benchmarks", short: "Metrics", icon: Icon.chart },
+      { href: "#/corpus", label: "Knowledge Corpus", short: "Corpus", icon: Icon.layers },
+      { section: "System" },
+      { href: "#/settings", label: "Settings", short: "Settings", icon: Icon.settings },
+    ],
+    mechanic: [
+      { section: "Workshop Desk" },
+      { href: "#/advice/new", label: "Share Advice", short: "Share", icon: Icon.wrench },
+      { href: "#/advice", label: "My Advice", short: "Advice", icon: Icon.list },
+      { href: "#/pricing", label: "Parts & Quotes", short: "Prices", icon: Icon.tag },
+      { section: "System" },
+      { href: "#/settings", label: "Settings", short: "Settings", icon: Icon.settings },
+    ],
+    admin: [
+      { section: "Governance" },
+      { href: "#/admin", label: "System Overview", short: "Overview", icon: Icon.bento },
+      { href: "#/admin/notes", label: "Mechanic Notes", short: "Notes", icon: Icon.checkDoc },
+      { href: "#/admin/manuals", label: "Manuals & Sources", short: "Manuals", icon: Icon.book },
+      { href: "#/admin/users", label: "Users & Roles", short: "Users", icon: Icon.users },
+      { section: "AI & Telemetry" },
+      { href: "#/dashboard", label: "Diagnostic Copilot", short: "Copilot", icon: Icon.diagnostic },
+      { href: "#/graph", label: "Causal Graph", short: "Graph", icon: Icon.graph },
+      { href: "#/analytics", label: "Model Analytics", short: "Metrics", icon: Icon.chart },
+      { href: "#/corpus", label: "Manuals Corpus", short: "Corpus", icon: Icon.layers },
+      { href: "#/pricing", label: "PKR Price Guide", short: "Prices", icon: Icon.tag },
+      { section: "System" },
+      { href: "#/settings", label: "Settings", short: "Settings", icon: Icon.settings },
+    ],
+  };
+  return map[role] || map.owner;
+}
+
+const MOBILE_CORE_HREFS = {
+  owner: ["#/dashboard", "#/verify", "#/damage", "#/pricing", "#/cars"],
+  mechanic: ["#/advice/new", "#/advice", "#/pricing", "#/settings"],
+  admin: ["#/admin", "#/admin/notes", "#/analytics", "#/dashboard", "#/settings"],
 };
 
-// Streamlined & clean navigation per role
-const NAV = {
-  owner: [
-    { href: "#/dashboard", label: "Diagnostic Workspace", icon: I.diagnostic, badge: "AI Diagnostics" },
-    { href: "#/cars", label: "My Garage", icon: I.car },
-    { href: "#/pricing", label: "PKR Price Guide", icon: I.tag, badge: "Lahore" },
-    { href: "#/health", label: "Vehicle Health Radar", icon: I.gauge, badge: "94%" },
-    { href: "#/history", label: "History & Reports", icon: I.clock },
-    { href: "#/settings", label: "Settings", icon: I.settings },
-  ],
-  mechanic: [
-    { href: "#/advice/new", label: "Share Advice", icon: I.wrench },
-    { href: "#/advice", label: "My Advice", icon: I.list },
-    { href: "#/pricing", label: "Parts & Quotes", icon: I.tag, badge: "PKR" },
-    { href: "#/settings", label: "Settings", icon: I.settings },
-  ],
-  admin: [
-    { href: "#/dashboard", label: "Executive Dashboard", icon: I.bento },
-    { href: "#/admin", label: "System Overview", icon: I.gauge },
-    { href: "#/admin/notes", label: "Mechanic Notes", icon: I.check },
-    { href: "#/admin/manuals", label: "Manuals & Vector Store", icon: I.book },
-    { href: "#/admin/users", label: "Users & Roles", icon: I.users },
-    { section: "Advanced AI Tools" },
-    { href: "#/graph", label: "Causal Graph", icon: I.graph },
-    { href: "#/analytics", label: "Model Analytics", icon: I.chart },
-    { href: "#/settings", label: "Settings", icon: I.settings },
-  ],
-};
-
-const ROLE_LABEL = { owner: "Car Owner", mechanic: "Mechanic", admin: "Administrator" };
+const ROLE_LABEL = { owner: "Car Owner", mechanic: "Certified Mechanic", admin: "System Admin" };
 
 function useHash() {
   const [hash, setHash] = useState(() => window.location.hash || "");
@@ -86,7 +87,9 @@ function useHash() {
 }
 
 const vehicleKey = (u) => `autocare.vehicle.${u.user_id}`;
-const readActive = (u) => { try { return localStorage.getItem(vehicleKey(u)) || ""; } catch { return ""; } };
+const readActive = (u) => {
+  try { return localStorage.getItem(vehicleKey(u)) || ""; } catch { return ""; }
+};
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -94,17 +97,18 @@ export default function App() {
   const [hash, go] = useHash();
   const [vehicles, setVehicles] = useState([]);
   const [activeId, setActiveId] = useState("");
-  const [askAgain, setAskAgain] = useState("");
+  const [askTrigger, setAskTrigger] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  
-  // Theme State
+
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem("autocare_theme") || "dark"; } catch { return "dark"; }
   });
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#090d16" : "#f6f8fb");
     try { localStorage.setItem("autocare_theme", theme); } catch {}
   }, [theme]);
 
@@ -112,7 +116,6 @@ export default function App() {
     setTheme((t) => (t === "dark" ? "light" : "dark"));
   }, []);
 
-  // Restore saved session
   useEffect(() => {
     if (!getToken()) return;
     auth.me().then(setUser).catch(() => setToken(null)).finally(() => setChecking(false));
@@ -140,27 +143,35 @@ export default function App() {
 
   function pickVehicle(id) {
     setActiveId(id);
-    try { localStorage.setItem(vehicleKey(user), id); } catch {}
+    if (user) {
+      try { localStorage.setItem(vehicleKey(user), id); } catch {}
+    }
   }
 
   function signedIn({ token, user: u }) {
     setToken(token);
     setUser(u);
-    go(NAV[u.role][0].href);
+    const first = buildNav(u.role, 0).find((n) => n.href);
+    go(first?.href || "#/dashboard");
   }
 
   function signOut() {
     setToken(null);
     setUser(null);
     setVehicles([]);
+    setMobileMenuOpen(false);
     go("#/");
+  }
+
+  function triggerQuery(text) {
+    setAskTrigger({ text, seq: Date.now() });
+    go("#/dashboard");
   }
 
   function handleQuickSearch(e) {
     if (e.key === "Enter" && searchQuery.trim()) {
-      setAskAgain(searchQuery.trim());
+      triggerQuery(searchQuery.trim());
       setSearchQuery("");
-      go("#/dashboard");
     }
   }
 
@@ -168,8 +179,8 @@ export default function App() {
     return (
       <div className="boot">
         <div className="boot-spinner" />
-        <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="48" height="48" />
-        <span>Loading AutoCare AI Telemetry...</span>
+        <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="44" height="44" style={{ borderRadius: "10px" }} />
+        <span>Loading AutoCare AI workspace...</span>
       </div>
     );
   }
@@ -178,38 +189,30 @@ export default function App() {
     return <AuthScreen onSignedIn={signedIn} theme={theme} onToggleTheme={toggleTheme} />;
   }
 
-  const nav = NAV[user.role] || NAV.owner;
-  const allowed = nav.filter((n) => n.href).map((n) => n.href);
-  const route = (allowed.includes(hash) || ["#/ask", "#/settings", "#/graph", "#/pricing", "#/analytics", "#/corpus", "#/verify", "#/similar", "#/damage", "#/health"].includes(hash))
-    ? hash : nav[0].href;
-
-  const currentNav = nav.find((n) => n.href === route);
+  const nav = buildNav(user.role, vehicles.length);
+  const links = nav.filter((n) => n.href);
+  const allowed = links.map((n) => n.href);
+  const defaultRoute = links[0]?.href || "#/dashboard";
+  const allAccessible = [...allowed, "#/ask", "#/settings", "#/graph", "#/pricing", "#/analytics", "#/corpus", "#/verify", "#/similar", "#/damage", "#/health"];
+  const route = allAccessible.includes(hash) ? hash : defaultRoute;
+  const currentNav = links.find((n) => n.href === route);
   const activeVehicle = vehicles.find((v) => v.user_vehicle_id === activeId);
+
+  const mobileTabs = (MOBILE_CORE_HREFS[user.role] || MOBILE_CORE_HREFS.owner)
+    .map((h) => links.find((n) => n.href === h))
+    .filter(Boolean);
 
   let screen;
   switch (route) {
     case "#/dashboard":
-      screen = (
-        <UnifiedOwnerDashboard
-          vehicles={vehicles}
-          activeId={activeId}
-          onPickVehicle={pickVehicle}
-          reloadVehicles={reloadVehicles}
-          go={go}
-          initialQuery={askAgain}
-        />
-      );
-      break;
     case "#/ask":
-      // Backward compatibility redirect / direct ask view
       screen = (
         <UnifiedOwnerDashboard
           vehicles={vehicles}
           activeId={activeId}
           onPickVehicle={pickVehicle}
-          reloadVehicles={reloadVehicles}
           go={go}
-          initialQuery={askAgain}
+          askTrigger={askTrigger}
         />
       );
       break;
@@ -223,10 +226,22 @@ export default function App() {
       screen = <PricingScreen />;
       break;
     case "#/history":
-      screen = <HistoryScreen vehicles={vehicles} onAskAgain={(c) => { pickVehicle(c.user_vehicle_id); if (c.kind === "damage") { go("#/damage"); return; } setAskAgain(c.question); go("#/dashboard"); }} />;
+      screen = (
+        <HistoryScreen
+          vehicles={vehicles}
+          onAskAgain={(c) => {
+            pickVehicle(c.user_vehicle_id);
+            if (c.kind === "damage") {
+              go("#/damage");
+              return;
+            }
+            triggerQuery(c.question);
+          }}
+        />
+      );
       break;
     case "#/settings":
-      screen = <SettingsScreen user={user} theme={theme} onToggleTheme={toggleTheme} go={go} />;
+      screen = <SettingsScreen user={user} theme={theme} onToggleTheme={toggleTheme} />;
       break;
     case "#/verify":
       screen = <VerifyScreen vehicles={vehicles} activeId={activeId} onPickVehicle={pickVehicle} go={go} />;
@@ -246,49 +261,59 @@ export default function App() {
     case "#/corpus":
       screen = <CorpusScreen />;
       break;
-    case "#/advice/new": screen = <ShareAdviceScreen user={user} go={go} />; break;
-    case "#/advice": screen = <MyAdviceScreen go={go} />; break;
-    case "#/admin": screen = <AdminOverview go={go} />; break;
-    case "#/admin/notes": screen = <AdminNotes />; break;
-    case "#/admin/manuals": screen = <AdminManuals />; break;
-    case "#/admin/users": screen = <AdminUsers me={user} />; break;
+    case "#/advice/new":
+      screen = <ShareAdviceScreen user={user} go={go} />;
+      break;
+    case "#/advice":
+      screen = <MyAdviceScreen go={go} />;
+      break;
+    case "#/admin":
+      screen = <AdminOverview go={go} />;
+      break;
+    case "#/admin/notes":
+      screen = <AdminNotes />;
+      break;
+    case "#/admin/manuals":
+      screen = <AdminManuals />;
+      break;
+    case "#/admin/users":
+      screen = <AdminUsers me={user} />;
+      break;
     default:
       screen = (
         <UnifiedOwnerDashboard
           vehicles={vehicles}
           activeId={activeId}
           onPickVehicle={pickVehicle}
-          reloadVehicles={reloadVehicles}
           go={go}
-          initialQuery={askAgain}
+          askTrigger={askTrigger}
         />
       );
   }
 
   return (
     <div className="shell">
-      {/* Modern Clean Sidebar */}
       <aside className="rail">
-        <a className="brand" href={nav[0].href}>
+        <a className="brand" href={defaultRoute}>
           <div className="brand-logo-frame">
-            <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="30" height="30" />
+            <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="36" height="36" />
           </div>
           <div>
             <b>AutoCare AI</b>
-            <small>Diagnostics Co-Pilot</small>
+            <small>Diagnostics Platform</small>
           </div>
         </a>
 
-        {/* Workspace Mode Badge */}
         <div className="workspace-badge">
           <span className="live-dot" />
-          <span>AutoCare AI Cloud Node</span>
+          <span>Ground-Truth RAG Active</span>
         </div>
 
         <nav className="rail-nav" aria-label="Main Navigation">
-          {nav.map((n, i) => n.section
-            ? <p key={i} className="nav-heading">{n.section}</p>
-            : (
+          {nav.map((n, i) => (
+            n.section ? (
+              <p key={`sec-${i}`} className="nav-heading">{n.section}</p>
+            ) : (
               <a
                 key={n.href}
                 href={n.href}
@@ -299,82 +324,97 @@ export default function App() {
                 <span style={{ flex: 1 }}>{n.label}</span>
                 {n.badge && <span className="nav-badge">{n.badge}</span>}
               </a>
-            ))}
+            )
+          ))}
         </nav>
 
-        {/* Sidebar Footer User Card */}
         <div className="account">
           <span className="avatar" aria-hidden="true">
             {user.full_name.slice(0, 1).toUpperCase()}
           </span>
           <div className="account-who">
             <b>{user.full_name}</b>
-            <small>{ROLE_LABEL[user.role]}</small>
+            <small>{ROLE_LABEL[user.role] || user.role}</small>
           </div>
-          <button className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out">
-            {I.out}
+          <button type="button" className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out">
+            {Icon.out}
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="content-shell">
-        {/* Sleek Top Navigation Header Bar (Desktop Only) */}
         <header className="desktop-topbar">
           <div className="topbar-left">
             <div className="breadcrumb">
               <span className="breadcrumb-root">AutoCare AI</span>
               <span className="breadcrumb-sep">/</span>
-              <span className="breadcrumb-current">{currentNav?.label || "Diagnostic Workspace"}</span>
+              <span className="breadcrumb-current">{currentNav?.label || "Diagnostic Copilot"}</span>
             </div>
 
-            {/* Active Monitored Vehicle Quick Pill */}
-            {activeVehicle && (
-              <div className="active-car-pill" onClick={() => go("#/cars")} title="Switch or edit vehicle">
-                <span className="car-pulse-dot" />
-                <span><b>{activeVehicle.label}</b></span>
-                <span className="pill-divider">&bull;</span>
-                <span style={{ color: "var(--text-muted)" }}>{activeVehicle.current_mileage ? `${activeVehicle.current_mileage.toLocaleString()} km` : "Telemetry Active"}</span>
-              </div>
+            {canOwn && (
+              activeVehicle ? (
+                <button
+                  type="button"
+                  className="active-car-pill"
+                  onClick={() => go("#/cars")}
+                  title="Switch or edit active vehicle"
+                >
+                  <span className="car-pulse-dot" />
+                  <span className="car-pill-label"><b>{activeVehicle.label}</b></span>
+                  {activeVehicle.current_mileage != null && (
+                    <>
+                      <span className="pill-divider">&bull;</span>
+                      <span className="car-pill-km muted">{activeVehicle.current_mileage.toLocaleString()} km</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="active-car-pill"
+                  onClick={() => go("#/cars")}
+                >
+                  <span>+ Select Vehicle</span>
+                </button>
+              )
             )}
           </div>
 
           <div className="topbar-right">
-            {/* Quick AI Command Search */}
-            <div className="topbar-search">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"/>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-              </svg>
-              <input
-                type="text"
-                placeholder="Ask symptom or DTC (e.g. P0217)..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={handleQuickSearch}
-              />
-              <span className="search-shortcut">↵ Enter</span>
-            </div>
+            {canOwn && (
+              <div className="topbar-search">
+                <span className="topbar-search-icon" aria-hidden="true">
+                  {Icon.search}
+                </span>
+                <input
+                  type="text"
+                  aria-label="Quick diagnostic search"
+                  placeholder="Search symptom or P0..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={handleQuickSearch}
+                />
+                <span className="search-shortcut">Enter</span>
+              </div>
+            )}
 
-            {/* Theme Toggle Button in Topbar */}
             <button
               type="button"
               className="topbar-theme-btn"
               onClick={toggleTheme}
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
             >
-              {theme === "dark" ? I.sun : I.moon}
+              {theme === "dark" ? Icon.sun : Icon.moon}
             </button>
 
-            {/* User Profile Mini Badge */}
-            <div className="topbar-user" onClick={() => go("#/settings")}>
+            <button type="button" className="topbar-user" onClick={() => go("#/settings")}>
               <span className="topbar-avatar">{user.full_name.slice(0, 1).toUpperCase()}</span>
               <span className="topbar-username">{user.full_name}</span>
-            </div>
+            </button>
           </div>
         </header>
 
-        {/* Mobile Top App Bar (Smartphones & Tablets <= 860px) */}
         <header className="mobile-topbar">
           <div className="mobile-topbar-left">
             <button
@@ -383,20 +423,25 @@ export default function App() {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
             >
-              {I.menu}
+              {Icon.menu}
             </button>
-            <a className="mobile-brand" href={nav[0].href}>
+            <a className="mobile-brand" href={defaultRoute}>
               <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="26" height="26" />
               <span>AutoCare AI</span>
             </a>
           </div>
 
           <div className="mobile-topbar-right">
-            {activeVehicle && (
-              <div className="mobile-active-car" onClick={() => go("#/cars")} title={activeVehicle.label}>
+            {canOwn && activeVehicle && (
+              <button
+                type="button"
+                className="mobile-active-car"
+                onClick={() => go("#/cars")}
+                title={activeVehicle.label}
+              >
                 <span className="car-pulse-dot" />
-                <span>{activeVehicle.label.split(" ").slice(0, 2).join(" ")}</span>
-              </div>
+                <span>{activeVehicle.manufacturer} {activeVehicle.model}</span>
+              </button>
             )}
             <button
               type="button"
@@ -404,18 +449,16 @@ export default function App() {
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
             >
-              {theme === "dark" ? I.sun : I.moon}
+              {theme === "dark" ? Icon.sun : Icon.moon}
             </button>
           </div>
         </header>
 
-        {/* Screen Content */}
         <main className="main" key={route}>{screen}</main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar (Fixed for Mobile Screens) */}
       <nav className="mobile-bottom-bar" aria-label="Mobile Navigation">
-        {nav.filter((n) => n.href && !n.section).slice(0, 5).map((n) => (
+        {mobileTabs.map((n) => (
           <a
             key={n.href}
             href={n.href}
@@ -423,13 +466,12 @@ export default function App() {
             aria-current={route === n.href ? "page" : undefined}
           >
             <span className="mobile-tab-icon">{n.icon}</span>
-            <span className="mobile-tab-label">{n.label.split(" ")[0]}</span>
+            <span className="mobile-tab-label">{n.short || n.label.split(" ")[0]}</span>
             {route === n.href && <span className="mobile-tab-indicator" />}
           </a>
         ))}
       </nav>
 
-      {/* Mobile Slide-out Drawer */}
       {mobileMenuOpen && (
         <div className="mobile-drawer-overlay" onClick={() => setMobileMenuOpen(false)}>
           <div className="mobile-drawer-sheet" onClick={(e) => e.stopPropagation()}>
@@ -438,20 +480,19 @@ export default function App() {
                 <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="28" height="28" />
                 <div>
                   <b>AutoCare AI</b>
-                  <small>Diagnostics Co-Pilot</small>
+                  <small>Diagnostics Platform</small>
                 </div>
               </div>
               <button
                 type="button"
                 className="mobile-drawer-close"
                 onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close menu"
+                aria-label="Close navigation menu"
               >
-                {I.close}
+                {Icon.close}
               </button>
             </div>
 
-            {/* Mobile User Profile Card */}
             <div className="mobile-drawer-user">
               <span className="avatar">{user.full_name.slice(0, 1).toUpperCase()}</span>
               <div className="user-details">
@@ -460,11 +501,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* Full Navigation Links */}
-            <nav className="mobile-drawer-nav">
-              {nav.map((n, i) => n.section
-                ? <p key={i} className="nav-heading">{n.section}</p>
-                : (
+            <nav className="mobile-drawer-nav" aria-label="Mobile Drawer Navigation">
+              {nav.map((n, i) => (
+                n.section ? (
+                  <p key={`msec-${i}`} className="nav-heading">{n.section}</p>
+                ) : (
                   <a
                     key={n.href}
                     href={n.href}
@@ -472,26 +513,28 @@ export default function App() {
                     className={`mobile-drawer-item ${route === n.href ? "is-active" : ""}`}
                   >
                     <span className="drawer-icon">{n.icon}</span>
-                    <span className="drawer-label">{n.label}</span>
+                    <span style={{ flex: 1 }}>{n.label}</span>
                     {n.badge && <span className="nav-badge">{n.badge}</span>}
                   </a>
-                ))}
+                )
+              ))}
             </nav>
 
-            {/* Local Network Info */}
             <div className="mobile-drawer-share">
-              <small>📱 Connected via Wi-Fi</small>
-              <p>AutoCare AI responsive mobile edition</p>
+              <small>
+                <span className="svg-inline" style={{ width: "13px", height: "13px" }}>{Icon.wifi}</span>
+                <span>LAN Mobile Companion</span>
+              </small>
+              <p>Responsive touch UI synchronized with local workshop server.</p>
             </div>
 
-            {/* Drawer Footer Actions */}
             <div className="mobile-drawer-footer">
               <button type="button" className="drawer-theme-toggle" onClick={toggleTheme}>
-                {theme === "dark" ? I.sun : I.moon}
-                <span>{theme === "dark" ? "Light" : "Dark"}</span>
+                {theme === "dark" ? Icon.sun : Icon.moon}
+                <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
               </button>
               <button type="button" className="drawer-logout-btn" onClick={signOut}>
-                {I.out}
+                {Icon.out}
                 <span>Sign Out</span>
               </button>
             </div>

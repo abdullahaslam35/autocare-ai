@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { auth } from "../api/diagnose";
+import { Icon } from "../components/Icons";
 import { Alert } from "./ui";
 
 const BASE = import.meta.env?.BASE_URL ?? "/app/";
@@ -7,37 +8,50 @@ const BASE = import.meta.env?.BASE_URL ?? "/app/";
 const DEMO_CREDENTIALS = {
   owner: {
     email: "owner@autocare.pk",
-    name: "Tariq Mehmood (Car Owner)",
+    name: "Tariq Mehmood",
     password: "password123",
-    label: "Car Owner",
-    roleDesc: "Vehicle owner diagnostics & garage management"
+    roleLabel: "Owner",
+    title: "Car Owner",
+    subtitle: "Altis Grande 1.8L",
   },
   mechanic: {
     email: "mechanic@autocare.pk",
-    name: "Ustad Rafiq (Master Mechanic)",
+    name: "Ustad Rafiq",
     password: "password123",
-    label: "Certified Mechanic",
-    roleDesc: "Workshop repair advice & fault validation"
+    roleLabel: "Mechanic",
+    title: "Mechanic",
+    subtitle: "Workshop Advisor",
   },
   admin: {
     email: "admin@autocare.pk",
     name: "System Administrator",
     password: "password123",
-    label: "Fleet Admin",
-    roleDesc: "Full telemetry, vector corpus & user governance"
-  }
+    roleLabel: "Admin",
+    title: "System Admin",
+    subtitle: "Fleet Governance",
+  },
 };
+
+const GoogleLogo = (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z" />
+    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z" />
+    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z" />
+    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
+  </svg>
+);
 
 export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
   const [role, setRole] = useState("owner");
   const [form, setForm] = useState({
     full_name: "",
-    email: DEMO_CREDENTIALS.owner.email,
-    password: DEMO_CREDENTIALS.owner.password
+    email: "",
+    password: "",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [showForgotHint, setShowForgotHint] = useState(false);
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [googleEmail, setGoogleEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -45,19 +59,31 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  function pickRole(r) {
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError(null);
+    setShowForgotHint(false);
+    if (nextMode === "signup") {
+      setRole("owner");
+      setForm({ full_name: "", email: "", password: "" });
+    }
+  }
+
+  function pickDemoProfile(r) {
+    setMode("signin");
     setRole(r);
     const cred = DEMO_CREDENTIALS[r];
-    setForm((f) => ({
-      ...f,
+    setForm({
       email: cred.email,
       password: cred.password,
-      full_name: cred.name
-    }));
+      full_name: cred.name,
+    });
+    setError(null);
   }
 
   async function directLoginRole(r) {
     const cred = DEMO_CREDENTIALS[r];
+    setMode("signin");
     setRole(r);
     setForm({ email: cred.email, password: cred.password, full_name: cred.name });
     setBusy(true);
@@ -66,11 +92,16 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
       const session = await auth.login(cred.email, cred.password);
       onSignedIn(session);
     } catch {
-      try {
-        const session = await auth.register(cred.name, cred.email, cred.password);
-        onSignedIn(session);
-      } catch (err) {
-        setError(err.message || "Failed to sign in demo user.");
+      if (r === "owner") {
+        try {
+          const session = await auth.register(cred.name, cred.email, cred.password);
+          onSignedIn(session);
+          return;
+        } catch (regErr) {
+          setError(regErr.message || "Failed to initialize demo owner session.");
+        }
+      } else {
+        setError(`Demo ${cred.roleLabel} account not seeded on this server. Sign in as Owner or contact your administrator.`);
       }
     } finally {
       setBusy(false);
@@ -87,7 +118,7 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
         : await auth.register(form.full_name || form.email.split("@")[0], form.email, form.password);
       onSignedIn(session);
     } catch (err) {
-      setError(err.message || "Authentication failed. Please verify your email and password.");
+      setError(err.message || "Authentication failed. Please check your credentials.");
     } finally {
       setBusy(false);
     }
@@ -99,14 +130,11 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
     setBusy(true);
     setError(null);
     try {
-      const session = await auth.googleAuth({
-        email: targetEmail,
-        full_name: targetName
-      });
+      const session = await auth.googleAuth({ email: targetEmail, full_name: targetName });
       setShowGoogleModal(false);
       onSignedIn(session);
     } catch (err) {
-      setError(err.message || "Google Account authentication failed.");
+      setError(err.message || "Google sign-in failed.");
     } finally {
       setBusy(false);
     }
@@ -116,17 +144,15 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
 
   return (
     <div className="auth-split-wrapper">
-      {/* Background Animated Glow Elements */}
       <div className="auth-glow auth-glow-1" />
       <div className="auth-glow auth-glow-2" />
 
-      {/* Floating Header Bar */}
       <header className="auth-global-header">
         <div className="auth-brand-badge">
           <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="28" height="28" />
           <div className="auth-brand-text">
             <b>AutoCare AI</b>
-            <span className="auth-env-tag">Enterprise SaaS v2.4</span>
+            <span className="auth-env-tag">Diagnostics Platform</span>
           </div>
         </div>
 
@@ -139,218 +165,180 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
               title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
               aria-label="Toggle visual theme"
             >
-              {theme === "dark" ? (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="5"/>
-                  <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                  <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-                </svg>
-              ) : (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-              )}
+              {theme === "dark" ? Icon.sun : Icon.moon}
             </button>
           )}
         </div>
       </header>
 
-      {/* Main Dual-Column Authentication Canvas */}
       <div className="auth-split-grid">
-        {/* =========================================================================
-            LEFT COLUMN: BRAND SHOWCASE & LIVE AUTOMOTIVE TELEMETRY HUD
-            ========================================================================= */}
         <aside className="auth-hero-panel">
           <div className="hero-panel-content">
             <div className="hero-status-pill">
               <span className="live-pulse-dot" />
-              <span>Multi-Modal Telemetry Active</span>
+              <span>Evidence-Grounded Automotive AI</span>
             </div>
 
             <h1 className="hero-panel-title">
-              Autonomous Automotive Intelligence &amp; <span>Diagnostic Reasoning</span>
+              Precision Diagnostics &amp; <span>Transparent Repair Verification</span>
             </h1>
 
             <p className="hero-panel-description">
-              Verify fault codes against official factory service manuals with zero AI hallucination. 
-              Real-time transparent repair price benchmarks across major Pakistani markets.
+              Cross-check symptoms and OBD-II fault codes against official factory service manuals with section and page citations, safety triage, and localized PKR spare-part benchmarks.
             </p>
 
-            {/* Simulated Live HUD Telemetry Card */}
             <div className="auth-hud-card">
               <div className="hud-card-header">
                 <div className="hud-car-badge">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M5 12l1.5-4.3A2 2 0 018.4 6.4h7.2a2 2 0 011.9 1.3L19 12M4 12h16v4.5a1 1 0 01-1 1H5a1 1 0 01-1-1V12z"/>
-                    <circle cx="7.5" cy="14.8" r="1.1" fill="currentColor"/>
-                    <circle cx="16.5" cy="14.8" r="1.1" fill="currentColor"/>
-                  </svg>
-                  <span>MONITORED VEHICLE</span>
+                  <span className="svg-inline">{Icon.car}</span>
+                  <span>VEHICLE TELEMETRY PROFILE</span>
                 </div>
-                <span className="hud-status-tag">🟢 CAN-Bus Connected</span>
+                <span className="hud-status-tag">
+                  <span className="live-pulse-dot" />
+                  <span>Manual Scoped</span>
+                </span>
               </div>
 
               <div className="hud-car-name">
-                Toyota Corolla Altis Grande 1.8L (2022)
+                Toyota Corolla · Honda Civic · Suzuki Swift (2015–2025)
               </div>
 
               <div className="hud-metrics-row">
                 <div className="hud-metric">
-                  <small>ODOMETER</small>
-                  <b>48,250 km</b>
+                  <small>LANGUAGES</small>
+                  <b>EN / UR / Roman</b>
                 </div>
                 <div className="hud-metric">
-                  <small>HEALTH RADAR</small>
-                  <b className="text-emerald">94% Optimal</b>
+                  <small>TRIAGE ENGINE</small>
+                  <b className="text-emerald">Safety First</b>
                 </div>
                 <div className="hud-metric">
-                  <small>MANUAL VECTORS</small>
-                  <b className="text-cyan">17,390 Indexed</b>
+                  <small>GROUNDING</small>
+                  <b className="text-cyan">Cited Chunks</b>
                 </div>
               </div>
 
               <div className="hud-grounding-proof">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="20 6 9 17 4 12"/>
-                </svg>
-                <span>Factory Service Manual Grounded &bull; Zero Hallucination Certified</span>
+                <span className="svg-inline">{Icon.check}</span>
+                <span>Strict abstention gate prevents unverified guesses</span>
               </div>
             </div>
 
-            {/* Feature Highlights Grid */}
             <div className="hero-features-list">
               <div className="hero-feature-item">
-                <div className="feature-icon-box">⚡</div>
+                <div className="feature-icon-box">{Icon.camera}</div>
                 <div>
-                  <b>Multi-Modal OBD-II OCR</b>
-                  <p>Snap handheld scanner photos or type in Roman Urdu/Urdu.</p>
+                  <b>Multimodal Scanner &amp; Damage Vision</b>
+                  <p>Read OBD-II fault codes from scanner photos and assess exterior collision severity.</p>
                 </div>
               </div>
 
               <div className="hero-feature-item">
-                <div className="feature-icon-box">📖</div>
+                <div className="feature-icon-box">{Icon.book}</div>
                 <div>
-                  <b>Exact Manual Citations</b>
-                  <p>Every diagnostic claim cites exact verified chapter &amp; page numbers.</p>
+                  <b>Verified Manual &amp; Mechanic Citations</b>
+                  <p>Every diagnostic line traces directly to manufacturer manual pages or approved notes.</p>
                 </div>
               </div>
 
               <div className="hero-feature-item">
-                <div className="feature-icon-box">🇵🇰</div>
+                <div className="feature-icon-box">{Icon.tag}</div>
                 <div>
-                  <b>PKR Market Fair Pricing</b>
-                  <p>Genuine OEM vs Bilal Gunj / Montgomery Rd price transparency.</p>
+                  <b>Localized PKR Repair Cost Estimator</b>
+                  <p>Compare genuine OEM dealership rates against aftermarket and Bilal Gunj benchmarks.</p>
                 </div>
               </div>
             </div>
 
-            {/* Footer Trust Badge */}
             <div className="hero-panel-trust">
-              <span>Trusted by certified specialist workshops across Lahore, Karachi &amp; Islamabad</span>
+              Engineered for Pakistan vehicle owners, independent workshops, and technical teams across Lahore, Karachi &amp; Islamabad.
             </div>
           </div>
         </aside>
 
-        {/* =========================================================================
-            RIGHT COLUMN: MODERN ENTERPRISE AUTHENTICATION TERMINAL
-            ========================================================================= */}
         <main className="auth-form-panel">
           <div className="auth-terminal-card">
-            {/* Mobile-Only Brand Header */}
             <div className="auth-mobile-header">
               <img src={`${BASE}emblem-256.jpg`} alt="AutoCare AI" width="40" height="40" />
               <h2>AutoCare AI</h2>
-              <p>Autonomous Automotive Diagnostics</p>
+              <p>Vehicle Diagnostics &amp; Repair Verification</p>
             </div>
 
-            {/* Mode Switcher Tabs */}
             <div className="auth-mode-segmented">
               <button
                 type="button"
                 className={`segmented-tab ${signin ? "is-active" : ""}`}
-                onClick={() => setMode("signin")}
+                onClick={() => switchMode("signin")}
               >
                 Sign In
               </button>
               <button
                 type="button"
                 className={`segmented-tab ${!signin ? "is-active" : ""}`}
-                onClick={() => setMode("signup")}
+                onClick={() => switchMode("signup")}
               >
-                Create Account
+                Create Owner Account
               </button>
             </div>
 
-            {/* Form Title & Subtitle */}
             <div className="auth-form-title-block">
-              <h2>{signin ? "Welcome back" : "Create your account"}</h2>
+              <h2>{signin ? "Welcome back" : "Create your owner account"}</h2>
               <p>
-                {signin 
-                  ? "Enter your credentials or use Google Single Sign-On" 
-                  : "Join the verified automotive diagnostic network in Pakistan"}
+                {signin
+                  ? "Sign in with your email, Google account, or choose a demo role below."
+                  : "Register as a car owner to manage vehicles, run diagnostics, and verify repair quotes."}
               </p>
             </div>
 
-            {/* Primary Action: Official Google SSO Button */}
             <button
               type="button"
               className="google-sso-button"
               onClick={() => setShowGoogleModal(true)}
               disabled={busy}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
-                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-              </svg>
+              {GoogleLogo}
               <span>{signin ? "Continue with Google" : "Sign up with Google"}</span>
             </button>
 
-            {/* Elegant Divider */}
             <div className="auth-divider-rule">
               <span className="rule-line" />
-              <span className="rule-text">or with enterprise credentials</span>
+              <span className="rule-text">or with email &amp; password</span>
               <span className="rule-line" />
             </div>
 
-            {/* Role Selector Segmented Controls */}
-            <div className="role-selector-block">
-              <label className="field-label">Select Account Scope</label>
-              <div className="role-pill-group">
-                {[
-                  { id: "owner", label: "Car Owner", icon: "🚗" },
-                  { id: "mechanic", label: "Mechanic", icon: "🔧" },
-                  { id: "admin", label: "System Admin", icon: "🛡️" }
-                ].map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => pickRole(r.id)}
-                    className={`role-pill ${role === r.id ? "is-selected" : ""}`}
-                  >
-                    <span className="role-pill-icon">{r.icon}</span>
-                    <span className="role-pill-text">{r.label}</span>
-                  </button>
-                ))}
+            {signin && (
+              <div className="role-selector-block">
+                <span className="field-label">Prefill Workspace Credentials</span>
+                <div className="role-pill-group">
+                  {[
+                    { id: "owner", label: "Owner", icon: Icon.car },
+                    { id: "mechanic", label: "Mechanic", icon: Icon.wrench },
+                    { id: "admin", label: "Admin", icon: Icon.shield },
+                  ].map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => pickDemoProfile(r.id)}
+                      className={`role-pill ${role === r.id ? "is-selected" : ""}`}
+                    >
+                      {r.icon}
+                      <span>{r.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Authentication Form */}
             <form className="auth-input-form" onSubmit={submit}>
               {!signin && (
                 <div className="input-group">
-                  <label className="field-label">Full Name</label>
+                  <label className="field-label" htmlFor="auth-name">Full Name</label>
                   <div className="input-field-wrapper">
                     <span className="input-icon">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                      </svg>
+                      <span className="svg-inline">{Icon.users}</span>
                     </span>
                     <input
+                      id="auth-name"
                       type="text"
                       placeholder="e.g. Tariq Mehmood"
                       value={form.full_name}
@@ -362,15 +350,16 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
               )}
 
               <div className="input-group">
-                <label className="field-label">Work / Personal Email</label>
+                <label className="field-label" htmlFor="auth-email">Email Address</label>
                 <div className="input-field-wrapper">
                   <span className="input-icon">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                      <polyline points="22,6 12,13 2,6"/>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                      <polyline points="22,6 12,13 2,6" />
                     </svg>
                   </span>
                   <input
+                    id="auth-email"
                     type="email"
                     placeholder="name@autocare.pk"
                     value={form.email}
@@ -383,12 +372,12 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
 
               <div className="input-group">
                 <div className="label-with-link">
-                  <label className="field-label">Password</label>
+                  <label className="field-label" htmlFor="auth-password">Password</label>
                   {signin && (
                     <button
                       type="button"
                       className="text-link"
-                      onClick={() => alert("For this demonstration, default credentials are provided in the Fast Demo Profiles below.")}
+                      onClick={() => setShowForgotHint((v) => !v)}
                     >
                       Forgot password?
                     </button>
@@ -396,14 +385,12 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
                 </div>
                 <div className="input-field-wrapper">
                   <span className="input-icon">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                    </svg>
+                    <span className="svg-inline">{Icon.lock}</span>
                   </span>
                   <input
+                    id="auth-password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="••••••••••••"
+                    placeholder="Minimum 8 characters"
                     value={form.password}
                     onChange={set("password")}
                     autoComplete={signin ? "current-password" : "new-password"}
@@ -412,26 +399,31 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
                   <button
                     type="button"
                     className="password-toggle-eye"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() => setShowPassword((v) => !v)}
                     tabIndex={-1}
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                        <line x1="1" y1="1" x2="23" y2="23"/>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
                       </svg>
                     ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                        <circle cx="12" cy="12" r="3"/>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
                       </svg>
                     )}
                   </button>
                 </div>
               </div>
 
-              {/* Remember Me Checkbox */}
+              {showForgotHint && (
+                <Alert tone="info">
+                  For local testing, select any 1-Click Quick Profile below (password: <code>password123</code>), or ask a fleet administrator to reset account roles.
+                </Alert>
+              )}
+
               <div className="remember-row">
                 <label className="checkbox-container">
                   <input
@@ -439,162 +431,132 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
                   />
-                  <span className="checkmark" />
-                  <span className="checkbox-text">Keep this device signed in for 30 days</span>
+                  <span>Keep session active on this device</span>
                 </label>
               </div>
 
               {error && <Alert tone="warn">{error}</Alert>}
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                className="auth-submit-btn"
-                disabled={busy}
-              >
+              <button type="submit" className="auth-submit-btn" disabled={busy}>
                 {busy ? (
                   <span className="btn-spinner-row">
                     <span className="mini-spin" />
-                    <span>Authenticating secure session...</span>
+                    <span>Authenticating session...</span>
                   </span>
                 ) : (
                   <span>
-                    {signin 
-                      ? `Sign In as ${role === 'owner' ? 'Car Owner' : role === 'mechanic' ? 'Certified Mechanic' : 'System Administrator'}` 
-                      : "Create Enterprise Account"} &rarr;
+                    {signin ? "Sign In to Workspace" : "Create Owner Account"} &rarr;
                   </span>
                 )}
               </button>
             </form>
 
-            {/* Quick Demo Access Bar */}
             <div className="auth-demo-section">
               <div className="demo-section-header">
-                <span className="demo-pill-title">⚡ 1-Click Fast Profiles</span>
-                <span className="demo-pill-sub">Instant login for team testing</span>
+                <span className="demo-pill-title">
+                  <span className="svg-inline" style={{ width: "13px", height: "13px" }}>{Icon.bolt}</span>
+                  <span>1-Click Fast Profiles</span>
+                </span>
+                <span className="demo-pill-sub">Instant role testing</span>
               </div>
               <div className="demo-actions-grid">
-                <button
-                  type="button"
-                  className={`demo-btn-card ${role === "owner" ? "is-selected" : ""}`}
-                  onClick={() => directLoginRole("owner")}
-                  title="Log in directly as Car Owner"
-                  disabled={busy}
-                >
-                  <span className="demo-role-badge">🚗 Owner</span>
-                  <span className="demo-role-name">Tariq Mehmood</span>
-                  <small>Altis Grande 1.8L</small>
-                </button>
-                <button
-                  type="button"
-                  className={`demo-btn-card ${role === "mechanic" ? "is-selected" : ""}`}
-                  onClick={() => directLoginRole("mechanic")}
-                  title="Log in directly as Master Mechanic"
-                  disabled={busy}
-                >
-                  <span className="demo-role-badge">🔧 Mechanic</span>
-                  <span className="demo-role-name">Ustad Rafiq</span>
-                  <small>Montgomery Rd Hub</small>
-                </button>
-                <button
-                  type="button"
-                  className={`demo-btn-card ${role === "admin" ? "is-selected" : ""}`}
-                  onClick={() => directLoginRole("admin")}
-                  title="Log in directly as Fleet Administrator"
-                  disabled={busy}
-                >
-                  <span className="demo-role-badge">🛡️ Admin</span>
-                  <span className="demo-role-name">Executive Node</span>
-                  <small>Full Governance</small>
-                </button>
+                {Object.entries(DEMO_CREDENTIALS).map(([key, item]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`demo-btn-card ${signin && role === key ? "is-selected" : ""}`}
+                    onClick={() => directLoginRole(key)}
+                    disabled={busy}
+                  >
+                    <span className="demo-role-badge">{item.roleLabel}</span>
+                    <span className="demo-role-name">{item.name}</span>
+                    <small>{item.subtitle}</small>
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Security Compliance Footer */}
             <div className="auth-security-footer">
               <div className="security-badges">
-                <span>🔒 256-Bit SSL Encrypted</span>
+                <span>PBKDF2-SHA256 Auth</span>
                 <span>&bull;</span>
-                <span>ISO/SAE 21434 Compliant</span>
+                <span>Role-Verified Tokens</span>
                 <span>&bull;</span>
-                <span>Zero Telemetry Leakage</span>
+                <span>Zero Photo Storage</span>
               </div>
             </div>
           </div>
         </main>
       </div>
 
-      {/* =========================================================================
-          OFFICIAL GOOGLE IDENTITY SERVICES (GIS) MODAL CHOOSER
-          ========================================================================= */}
       {showGoogleModal && (
         <div className="gis-modal-backdrop" onClick={() => setShowGoogleModal(false)}>
           <div className="gis-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="gis-modal-header">
               <div className="gis-brand-title">
-                <svg width="24" height="24" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
-                  <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.98 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                </svg>
-                <div style={{ marginLeft: "10px" }}>
-                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "600", color: "var(--text-primary)" }}>Sign in with Google</h3>
-                  <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Choose an account to continue to <b>AutoCare AI</b></span>
+                {GoogleLogo}
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "15.5px", fontWeight: "700", color: "var(--text-primary)" }}>
+                    Sign in with Google
+                  </h3>
+                  <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                    Choose an account to continue to AutoCare AI
+                  </span>
                 </div>
               </div>
               <button
                 type="button"
                 className="gis-close-btn"
                 onClick={() => setShowGoogleModal(false)}
-                aria-label="Close"
+                aria-label="Close Google sign in"
               >
-                ✕
+                <span className="svg-inline">{Icon.close}</span>
               </button>
             </div>
 
-            {/* List of Verified Accounts */}
             <div className="gis-accounts-list">
-              {/* Primary User Account */}
               <div
                 className="gis-account-row"
+                role="button"
+                tabIndex={0}
                 onClick={() => handleGoogleAuth("abdullah262686@gmail.com", "Abdullah")}
+                onKeyDown={(e) => e.key === "Enter" && handleGoogleAuth("abdullah262686@gmail.com", "Abdullah")}
               >
-                <div className="gis-avatar gis-avatar-primary">
-                  <span>A</span>
-                </div>
+                <div className="gis-avatar gis-avatar-primary">A</div>
                 <div className="gis-account-details">
-                  <b>Abdullah (Primary Account)</b>
+                  <b>Abdullah</b>
                   <span>abdullah262686@gmail.com</span>
-                  <span className="gis-pill">Verified Project Owner</span>
+                  <span className="gis-pill">Project Owner Account</span>
                 </div>
-                <div className="gis-arrow">&rarr;</div>
+                <span className="gis-arrow">&rarr;</span>
               </div>
 
-              {/* Enterprise Admin Account */}
               <div
                 className="gis-account-row"
-                onClick={() => handleGoogleAuth("admin@autocare.pk", "AutoCare Enterprise Administrator")}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleGoogleAuth("admin@autocare.pk", "AutoCare System Administrator")}
+                onKeyDown={(e) => e.key === "Enter" && handleGoogleAuth("admin@autocare.pk", "AutoCare System Administrator")}
               >
-                <div className="gis-avatar gis-avatar-admin">
-                  <span>⚙️</span>
-                </div>
+                <div className="gis-avatar gis-avatar-admin">AD</div>
                 <div className="gis-account-details">
                   <b>AutoCare Fleet Administrator</b>
                   <span>admin@autocare.pk</span>
-                  <span className="gis-pill">Enterprise Admin &bull; SSO Verified</span>
+                  <span className="gis-pill">Fleet Admin Profile</span>
                 </div>
-                <div className="gis-arrow">&rarr;</div>
+                <span className="gis-arrow">&rarr;</span>
               </div>
             </div>
 
-            {/* Custom Google Email Field */}
             <div className="gis-custom-input">
-              <span className="gis-custom-label">Or sign in with another Google Account:</span>
+              <label className="gis-custom-label" htmlFor="gis-email-input">
+                Or continue with another Google email:
+              </label>
               <div className="gis-input-row">
                 <input
+                  id="gis-email-input"
                   type="email"
-                  placeholder="your.email@gmail.com"
+                  placeholder="your.name@gmail.com"
                   value={googleEmail}
                   onChange={(e) => setGoogleEmail(e.target.value)}
                 />
@@ -609,10 +571,8 @@ export default function AuthScreen({ onSignedIn, theme, onToggleTheme }) {
               </div>
             </div>
 
-            {/* Privacy Notice */}
             <div className="gis-privacy-notice">
-              To continue, Google will share your name, email address, and language preference with AutoCare AI. 
-              See AutoCare AI&apos;s <a href="#/privacy" onClick={(e) => e.preventDefault()}>Privacy Policy</a> and <a href="#/terms" onClick={(e) => e.preventDefault()}>Terms of Service</a>.
+              AutoCare AI creates or links an owner session for the selected Google email. Existing mechanic or admin roles retain their permissions from the database.
             </div>
           </div>
         </div>

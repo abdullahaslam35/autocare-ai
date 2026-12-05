@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { verifyRepair } from "../api/diagnose";
-import { VehiclePicker } from "./ui";
+import { Page, VehiclePicker } from "./ui";
 
 export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
   const [proposedRepair, setProposedRepair] = useState("");
@@ -10,8 +10,6 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
-
-  const car = vehicles.find((v) => v.user_vehicle_id === activeId);
 
   const handleVerify = async (e) => {
     e.preventDefault();
@@ -44,22 +42,14 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
   };
 
   return (
-    <div className="view-page">
-      <header className="page-head">
-        <div>
-          <h2>Workshop Repair-Claim Verification</h2>
-          <p className="page-lead">
-            Independent, evidence-grounded verification of a mechanic's proposed repair against your reported symptoms, diagnostic trouble codes, and manufacturer service manuals.
-          </p>
-        </div>
-        <VehiclePicker vehicles={vehicles} activeId={activeId} onPick={onPickVehicle} go={go} />
-      </header>
-
+    <Page
+      title="Workshop Repair-Claim Verification"
+      intro="Independent, evidence-grounded verification of a workshop's proposed repair against your reported symptoms, fault codes, and factory manuals."
+      actions={<VehiclePicker vehicles={vehicles} activeId={activeId} onPick={onPickVehicle} go={go} />}
+    >
       <form className="card form-card" onSubmit={handleVerify}>
         <div className="form-group">
-          <label htmlFor="proposed-repair">
-            <b>Workshop's Proposed Repair / Quoted Component:</b>
-          </label>
+          <label className="field-label" htmlFor="proposed-repair">Workshop&apos;s Proposed Repair or Quoted Part</label>
           <input
             id="proposed-repair"
             type="text"
@@ -72,14 +62,12 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
         </div>
 
         <div className="form-group">
-          <label htmlFor="symptoms-input">
-            <b>Your Observed Symptoms:</b>
-          </label>
+          <label className="field-label" htmlFor="symptoms-input">Observed Vehicle Symptoms</label>
           <textarea
             id="symptoms-input"
             className="input textarea"
             rows={3}
-            placeholder="Describe what noise, warning light, or behavior you actually observed (in English, Urdu, or Roman Urdu)..."
+            placeholder="Describe the noise, warning light, or symptom in English, Urdu, or Roman Urdu..."
             value={symptoms}
             onChange={(e) => setSymptoms(e.target.value)}
             required
@@ -87,10 +75,8 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
         </div>
 
         <div className="form-row">
-          <div className="form-group flex-1">
-            <label htmlFor="code-input">
-              <b>Diagnostic Trouble Code (Optional):</b>
-            </label>
+          <div className="form-group">
+            <label className="field-label" htmlFor="code-input">Diagnostic Trouble Code (Optional)</label>
             <input
               id="code-input"
               type="text"
@@ -101,22 +87,20 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
             />
           </div>
 
-          <div className="form-group flex-1">
-            <label htmlFor="damage-loc">
-              <b>Visible Damage Location (Optional):</b>
-            </label>
+          <div className="form-group">
+            <label className="field-label" htmlFor="damage-loc">Visible Damage Location (Optional)</label>
             <input
               id="damage-loc"
               type="text"
               className="input"
-              placeholder="e.g. Front Bumper, Quarter Panel"
+              placeholder="e.g. Front Bumper, Rear Quarter Panel"
               value={damageLocation}
               onChange={(e) => setDamageLocation(e.target.value)}
             />
           </div>
         </div>
 
-        {error && <div className="notice notice-danger">{error}</div>}
+        {error && <div className="alert alert-warn">{error}</div>}
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -128,26 +112,26 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
       {result && (
         <section className={`card result-card verdict-${result.verdict}`}>
           <div className="verdict-banner">
-            <span className={`badge badge-${result.verdict}`}>
-              VERDICT: {result.verdict.replace("_", " ").toUpperCase()}
+            <span className={`pill badge-${result.verdict}`}>
+              VERDICT: {result.verdict.replace(/_/g, " ").toUpperCase()}
             </span>
             <span className="verdict-conf">
-              Calibrated Reliability: <b>{Math.round(result.confidence * 100)}%</b>
+              Confidence: <b className="mono">{Math.round(result.confidence * 100)}%</b>
             </span>
           </div>
 
-          <p className="verdict-explanation"><b>Explanation:</b> {result.explanation}</p>
+          <p style={{ margin: 0, lineHeight: 1.6 }}><b>Assessment:</b> {result.explanation}</p>
 
           {result.causal_path && result.causal_path.length > 0 && (
-            <div className="verdict-path">
-              <b>Knowledge Graph Causal Relationship:</b>
-              <div className="path-trace">{result.causal_path.join(" ➔ ")}</div>
+            <div>
+              <b className="small">Knowledge Graph Causal Path</b>
+              <div className="path-trace">{result.causal_path.join(" -> ")}</div>
             </div>
           )}
 
           {result.indicated_alternatives && result.indicated_alternatives.length > 0 && (
             <div className="verdict-alternatives">
-              <b>Alternative Solutions More Directly Indicated by Evidence:</b>
+              <b className="small">Direct Alternatives Indicated by Evidence</b>
               <ul>
                 {result.indicated_alternatives.map((alt, idx) => (
                   <li key={idx}>{alt}</li>
@@ -158,7 +142,7 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
 
           {result.supporting_evidence && result.supporting_evidence.length > 0 && (
             <div className="verdict-evidence">
-              <b>Manual Citations & Evidence:</b>
+              <b className="small">Manual Citations &amp; Supporting Passages</b>
               <ul>
                 {result.supporting_evidence.map((ev, idx) => (
                   <li key={idx}><small>{ev}</small></li>
@@ -172,10 +156,6 @@ export function VerifyScreen({ vehicles, activeId, onPickVehicle, go }) {
           </div>
         </section>
       )}
-    </div>
+    </Page>
   );
 }
-
-// [2026-10-01] feat(ui): [AUT-116] add respon
-
-// [2026-09-29] feat(ui): [AUT-116] add responsive  by Abdullah Mudasir

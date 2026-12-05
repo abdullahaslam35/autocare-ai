@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fetchSimilarCases } from "../api/diagnose";
-import { VehiclePicker } from "./ui";
+import { Empty, Page, VehiclePicker } from "./ui";
 
 export function SimilarCasesScreen({ vehicles, activeId, onPickVehicle, go }) {
   const [symptom, setSymptom] = useState("");
@@ -38,43 +38,39 @@ export function SimilarCasesScreen({ vehicles, activeId, onPickVehicle, go }) {
   };
 
   return (
-    <div className="view-page">
-      <header className="page-head">
-        <div>
-          <h2>Similar Diagnostic Case Bank</h2>
-          <p className="page-lead">
-            Explore prior diagnostic cases with matching vehicle models, symptoms, and trouble codes to see real-world resolutions.
-          </p>
-        </div>
-        <VehiclePicker vehicles={vehicles} activeId={activeId} onPick={onPickVehicle} go={go} />
-      </header>
-
+    <Page
+      title="Similar Diagnostic Case Bank"
+      intro="Search prior verified cases matching your vehicle, symptom pattern, and trouble code to see real-world resolutions."
+      actions={<VehiclePicker vehicles={vehicles} activeId={activeId} onPick={onPickVehicle} go={go} />}
+    >
       <form className="card form-card" onSubmit={handleSearch}>
-        <div className="form-group">
-          <label htmlFor="sim-symptom"><b>Describe Symptom:</b></label>
-          <input
-            id="sim-symptom"
-            type="text"
-            className="input"
-            placeholder="e.g. grinding noise when braking, engine shaking at idle, overheating..."
-            value={symptom}
-            onChange={(e) => setSymptom(e.target.value)}
-          />
+        <div className="form-row">
+          <div className="form-group">
+            <label className="field-label" htmlFor="sim-symptom">Symptom Description</label>
+            <input
+              id="sim-symptom"
+              type="text"
+              className="input"
+              placeholder="e.g. grinding noise when braking, engine shaking at idle, overheating..."
+              value={symptom}
+              onChange={(e) => setSymptom(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="field-label" htmlFor="sim-code">OBD-II Fault Code (Optional)</label>
+            <input
+              id="sim-code"
+              type="text"
+              className="input"
+              placeholder="e.g. P0301, P0562, P0730"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="sim-code"><b>DTC Fault Code (Optional):</b></label>
-          <input
-            id="sim-code"
-            type="text"
-            className="input"
-            placeholder="e.g. P0301, P0562, P0730"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-        </div>
-
-        {error && <div className="notice notice-danger">{error}</div>}
+        {error && <div className="alert alert-warn">{error}</div>}
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -84,9 +80,9 @@ export function SimilarCasesScreen({ vehicles, activeId, onPickVehicle, go }) {
       </form>
 
       {searched && !loading && cases.length === 0 && (
-        <div className="notice notice-info">
-          No closely matching cases found in the case bank for this symptom combination.
-        </div>
+        <Empty title="No matching cases found">
+          No closely matching resolved cases were found in the case bank for this symptom or fault code.
+        </Empty>
       )}
 
       {cases.length > 0 && (
@@ -94,15 +90,13 @@ export function SimilarCasesScreen({ vehicles, activeId, onPickVehicle, go }) {
           {cases.map((c) => (
             <div key={c.case_id} className="card case-card">
               <div className="case-header">
-                <span className="case-car">
-                  <b>{c.vehicle_model} {c.vehicle_year || ""}</b>
-                </span>
+                <b>{c.vehicle_model} {c.vehicle_year || ""}</b>
                 <div className="case-tags">
-                  <span className={`badge badge-prov-${c.provenance}`}>
-                    {c.provenance === "real" ? "REAL USER RESOLUTION" : "SEEDED FROM REFERENCE"}
+                  <span className={`pill badge-prov-${c.provenance}`}>
+                    {c.provenance === "real" ? "VERIFIED USER OUTCOME" : "REFERENCE SEED CASE"}
                   </span>
-                  <span className="badge badge-similarity">
-                    {Math.round(c.similarity * 100)}% match
+                  <span className="pill badge-similarity mono">
+                    {Math.round(c.similarity * 100)}% Match
                   </span>
                 </div>
               </div>
@@ -112,17 +106,13 @@ export function SimilarCasesScreen({ vehicles, activeId, onPickVehicle, go }) {
               </p>
 
               <div className="case-outcome-box">
-                <b>Verified Resolution:</b>
+                <b>Verified Resolution</b>
                 <p>{c.resolution}</p>
               </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </Page>
   );
 }
-
-// [2026-10-03] feat(ui): [AUT-116] integrate 
-
-// [2026-10-01] feat(ui): [AUT-116] integrate Simil by Abdullah Mudasir
