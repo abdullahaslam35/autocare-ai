@@ -103,7 +103,8 @@ class Repository:
             LEFT JOIN vehicle v ON v.vehicle_id = d.vehicle_id
             WHERE d.document_type <> 'mechanic_note_pending'
               AND (d.vehicle_id IS NULL
-                   OR (lower(v.manufacturer) = lower(:m) AND lower(v.model) = lower(:mo) AND v.year = :y))
+                   OR (lower(v.manufacturer) = lower(:m) AND lower(v.model) = lower(:mo)
+                       AND (v.year = :y OR d.version LIKE 'model_scope:%')))
             ORDER BY c.chunk_id
             """,
             {"m": manufacturer, "mo": model, "y": int(year)},

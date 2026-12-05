@@ -1,0 +1,26 @@
+{
+  "trained_at": "2026-12-01T20:59:32+00:00",
+  "base_model": "intfloat/multilingual-e5-small",
+  "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "embedding_dim": 384,
+  "loss": "MultipleNegativesRankingLoss (InfoNCE)",
+  "epochs": 1,
+  "batch_size": 16,
+  "learning_rate": 2e-05,
+  "training_pairs": 1356,
+  "source_counts": {
+    "train_jsonl": 1200,
+    "obd2_dtc": 18,
+    "bilingual_symptom": 138
+  },
+  "train_loss": 0.7663,
+  "train_seconds": 650.13,
+  "bi_encoder_onnx": {
+    "fp32_mb": 448.51,
+    "int8_mb": 112.69
+  },
+  "reranker_onnx": {
+    "fp32_mb": 86.78,
+    "int8_mb": 21.99
+  }
+}
