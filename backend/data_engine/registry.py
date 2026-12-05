@@ -23,6 +23,9 @@ class SourceType(str, Enum):
     PAKISTAN_PRICE_REFERENCE = "pakistan_price_reference"
     STACKEXCHANGE_MECHANICS = "stackexchange_mechanics"
     NHTSA_OFFICIAL_API = "nhtsa_official_api"
+    YOUTUBE_TRANSCRIPT = "youtube_transcript"
+    SCREENSHOT_OCR = "screenshot_ocr"
+    WEB_RESEARCH = "web_research"
 
 
 class RightsBasis(str, Enum):
@@ -315,6 +318,66 @@ def create_default_source_registry() -> SourceRegistry:
                 "Owner complaints represent unverified reports; official recalls carry OEM remedies.",
             ],
             description="Official owner defect narratives and manufacturer recall remedies for RAG fault-resolution retrieval.",
+        )
+    )
+
+    # 12. YouTube Captions & Spoken Transcript Intelligence
+    registry.register(
+        DataSourceEntry(
+            source_id="youtube_transcripts",
+            name="YouTube Automotive Captions & Spoken Transcripts",
+            source_type=SourceType.YOUTUBE_TRANSCRIPT,
+            rights_basis=RightsBasis.OFFICIAL_API_METADATA,
+            is_automated=True,
+            requires_api_key=False,
+            requires_permission=False,
+            attribution_required=True,
+            rate_limit_policy="Public caption track retrieval + rate-limited API metadata",
+            limitations=[
+                "Collects public transcript/caption tracks only without redistributing copyrighted streams.",
+                "Automatic speech recognition errors possible; claims marked unverified.",
+            ],
+            description="Multilingual spoken mechanic explanations & fault walkthroughs extracted from public automotive captions.",
+        )
+    )
+
+    # 13. Offline CPU Screenshot OCR Extraction (RapidOCR ONNX)
+    registry.register(
+        DataSourceEntry(
+            source_id="screenshot_ocr_records",
+            name="Diagnostic Screenshot & Scanner OCR Pipeline (ONNX CPU)",
+            source_type=SourceType.SCREENSHOT_OCR,
+            rights_basis=RightsBasis.EXPLICIT_CONSENT,
+            is_automated=True,
+            requires_api_key=False,
+            requires_permission=False,
+            attribution_required=True,
+            rate_limit_policy="Local CPU RapidOCR ONNX inference",
+            limitations=[
+                "Processes consented/Creative Commons video keyframes and user-provided screenshots only.",
+                "Per-box OCR confidence tracked; PII redacted automatically.",
+            ],
+            description="Extracted OBD-II codes, dashboard warnings, and screenshot diagnostic text processed via RapidOCR ONNX.",
+        )
+    )
+
+    # 14. Open Web Automotive Technical & Subsystem Reference
+    registry.register(
+        DataSourceEntry(
+            source_id="web_automotive_research",
+            name="Open Web Automotive Knowledge & Subsystem Bulletins",
+            source_type=SourceType.WEB_RESEARCH,
+            rights_basis=RightsBasis.OPEN_ACADEMIC_LICENSE,
+            is_automated=True,
+            requires_api_key=False,
+            requires_permission=False,
+            attribution_required=True,
+            rate_limit_policy="Public Wikimedia REST API + open technical endpoints with polite backoff",
+            limitations=[
+                "Strictly respects public open-license endpoints and attribution.",
+                "Tagged clearly as open web technical context distinct from OEM factory manuals.",
+            ],
+            description="Structured open web subsystem theory, failure modes, and OBD-II repair guidance.",
         )
     )
 

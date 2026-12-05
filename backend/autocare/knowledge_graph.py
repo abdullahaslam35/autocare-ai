@@ -201,7 +201,8 @@ class AutomotiveKnowledgeGraph:
                     for path in nx.all_simple_paths(self.g, n, target, cutoff=max_depth):
                         conf = 1.0
                         for u, v in zip(path[:-1], path[1:]):
-                            conf *= self.g[u][v].get("weight", 0.8)
+                            edge_data = self.g[u][v]
+                            conf *= float(edge_data.get("confidence", edge_data.get("weight", 0.8)))
                         results.append({
                             "root_cause_id": n,
                             "root_cause_label": self.node_metadata.get(n, {}).get("canonical_name", n),
