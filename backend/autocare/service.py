@@ -5,6 +5,7 @@ Pure Python (no web framework) so every acceptance criterion is unit-testable.
 """
 from __future__ import annotations
 
+import datetime as dt
 import logging
 import time
 import uuid
@@ -20,7 +21,7 @@ from .retrieval import Evidence, RetrievalResult, Retriever
 from .schemas import (Abstention, Alternative, Citation, Claim, DiagnoseResponse,
                       RetrievedPassage, TriageOut, VehicleOut)
 from .triage import (CATEGORY_LABEL, URGENCY_ACTION, URGENCY_LABEL, Triage, TriageClassifier)
-from .text import extract_dtcs
+from .text import extract_dtcs, tokenize
 from .validation import validate_claims
 
 log = logging.getLogger("autocare.diagnose")
@@ -231,11 +232,25 @@ class DiagnoseService:
         evidence_passages = []
         if user_vehicle_id:
             vehicle = self.repo.get_vehicle_profile(user_vehicle_id)
-            if vehicle:
-                # Find evidence passages related to proposed repair
-                candidates = self.retriever.bm25.search(proposed_repair, top_k=5) if self.retriever.bm25 else []
-                evidence_passages = [{"document_name": c.document_name, "section": c.section,
-                                      "page_number": c.page_number, "text": c.text} for c in candidates]
+            if vehicle and self.retriever:
+                # Find evidence passages scoped to the user's vehicle using BM25 over ScopedIndex
+                idx = self.retriever.index_for(vehicle)
+                if idx.chunks:
+                    scores = idx.bm25.scores(tokenize(f"{proposed_repair} {symptoms}"))
+                    ranked = sorted(
+                        ((float(s), idx.chunks[i]) for i, s in enumerate(scores) if s > 0),
+                        key=lambda pair: pair[0],
+                        reverse=True,
+                    )[:5]
+                    evidence_passages = [
+                        {
+                            "document_name": c.document_name,
+                            "section": c.section,
+                            "page_number": c.page_number,
+                            "text": c.text,
+                        }
+                        for _, c in ranked
+                    ]
 
         res = self.verifier.verify(
             proposed_repair=proposed_repair,
@@ -352,6 +367,10 @@ class DiagnoseService:
             for c in diagnosis_res.citations
         ]
         chain_str = diagnosis_res.signals.get("knowledge_graph_chains", [""])[0] if diagnosis_res.signals.get("knowledge_graph_chains") else None
+        try:
+            computed_health = float(self.get_vehicle_health(user_vehicle_id)["composite_score"])
+        except Exception:
+            computed_health = None
         return generate_service_report_pdf(
             report_id=diagnosis_res.case_id or time_ordered_id(),
             vehicle_info=v_info,
@@ -360,7 +379,7 @@ class DiagnoseService:
             citations=citations,
             root_cause_chain=chain_str,
             verification=None,
-            health_score=85.0
+            health_score=computed_health
         )
 
 

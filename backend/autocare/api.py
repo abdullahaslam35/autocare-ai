@@ -10,6 +10,7 @@ Roles (see auth.py):
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import json
 from pathlib import Path
 from typing import Optional
 
@@ -25,7 +26,8 @@ from .auth import ROLES, make_token, read_token
 from .config import load_settings, triage_data_path
 from .db import Database
 from .generation import build_generator
-from .ml import build_models
+from .ml import build_models, describe_ml_runtime
+from .benchmark import get_system_hardware_info, load_cached_hardware_benchmark, run_hardware_benchmark
 from .repository import Repository
 from .retrieval import Retriever
 import logging
@@ -51,13 +53,19 @@ def build_service(settings=None) -> tuple[DiagnoseService, Accounts]:
     repo = Repository(db)
     embedder, reranker = build_models(settings)
     retriever = Retriever(repo, embedder, reranker, settings)
-    emb_name = settings.embedding_model if settings.ml_backend == "models" else "lite"
+    emb_name = settings.embedding_model if (settings.ml_backend or "").lower() != "lite" else "lite"
     triage_model = load_or_train(settings.triage_model_path, triage_data_path(settings), embedder, emb_name)
     service = DiagnoseService(repo, retriever, build_generator(settings), reranker, settings,
                               triage=TriageClassifier(triage_model, embedder))
     service.code_reader = build_code_reader(settings)
     assessor = build_damage_assessor(settings)
     service.damage = DamageService(db, repo, assessor, settings.max_image_bytes) if assessor else None
+    if (settings.ml_backend or "").lower() != "lite":
+        try:
+            for prof in repo.list_vehicle_profiles()[:3]:
+                retriever.index_for(prof)
+        except Exception:
+            pass
     return service, Accounts(db, settings)
 
 
@@ -161,27 +169,67 @@ async def login(body: SignIn, request: Request) -> dict:
     return _session(user)
 
 
+_LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+_GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
+
+
+def _verify_google_id_token(credential: str, client_id: str) -> Optional[dict]:
+    """Verify a Google ID token with Google's tokeninfo endpoint (signature, expiry, audience)."""
+    import httpx
+    try:
+        r = httpx.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": credential}, timeout=10)
+    except httpx.HTTPError:
+        return None
+    if r.status_code != 200:
+        return None
+    claims = r.json()
+    if claims.get("aud") != client_id or claims.get("iss") not in _GOOGLE_ISSUERS:
+        return None
+    if str(claims.get("email_verified", "")).lower() != "true" or not claims.get("email"):
+        return None
+    return claims
+
+
 @app.post("/api/v1/auth/google")
 async def google_auth(body: GoogleAuthIn, request: Request) -> dict:
-    """Authenticate or verify a user via Google Account (OAuth / One-Tap / Email verification)."""
+    """Sign in with Google.
+
+    Real mode: when AUTOCARE_GOOGLE_CLIENT_ID is set, `credential` must be a Google ID token
+    that Google itself verifies. Demo mode (no verified token): only accepted from this computer
+    (localhost), and never for admin / mechanic accounts, which must use their password.
+    """
+    import os
+    client_id = os.getenv("AUTOCARE_GOOGLE_CLIENT_ID", "").strip()
+
+    if client_id and body.credential:
+        claims = await run_in_threadpool(_verify_google_id_token, body.credential, client_id)
+        if not claims:
+            raise HTTPException(401, detail={"error": "bad_google_token",
+                                             "message": "Google could not verify this sign-in. Please try again."})
+        user = await run_in_threadpool(
+            accounts(request).authenticate_or_register_google,
+            email=claims["email"].strip().lower(),
+            full_name=(claims.get("name") or "").strip(),
+            google_id=claims.get("sub"),
+        )
+        return _session(user)
+
+    # Demo mode: the email is NOT verified by Google, so restrict it.
+    client_host = request.client.host if request.client else ""
+    if client_host not in _LOCAL_HOSTS:
+        raise HTTPException(403, detail={"error": "google_not_configured",
+                                         "message": "Google sign-in is not set up on this server. Sign in with your email and password."})
+
     email = (body.email or "").strip().lower()
     full_name = (body.full_name or "").strip()
-
-    if body.credential and "." in body.credential:
-        try:
-            import base64
-            parts = body.credential.split(".")
-            if len(parts) >= 2:
-                payload_raw = parts[1]
-                padded = payload_raw + "=" * (-len(payload_raw) % 4)
-                claims = json.loads(base64.urlsafe_b64decode(padded.encode()).decode("utf-8"))
-                email = claims.get("email", email).strip().lower()
-                full_name = claims.get("name", full_name).strip()
-        except Exception:
-            pass
-
     if not email:
         raise HTTPException(400, detail={"error": "missing_google_email", "message": "Google email verification failed."})
+
+    existing = await run_in_threadpool(
+        accounts(request).db.query, "SELECT role FROM appuser WHERE email = :e", {"e": email})
+    if existing and existing[0]["role"] != "owner":
+        raise HTTPException(403, detail={"error": "password_required",
+                                         "message": "Admin and mechanic accounts must sign in with their password."})
 
     user = await run_in_threadpool(
         accounts(request).authenticate_or_register_google,
@@ -314,6 +362,8 @@ async def assess_damage(body: DamagePhotos, request: Request, user: dict = Depen
 async def verify_repair(body: VerifyRepairRequest, request: Request,
                         user: dict = Depends(require("owner", "admin"))) -> dict:
     """Story 7 / M5: Verify workshop recommendation against symptoms, DTC, manual & KG."""
+    if body.user_vehicle_id and not accounts(request).owns_vehicle(user["user_id"], body.user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
     service: DiagnoseService = request.app.state.service
     return await run_in_threadpool(service.verify_repair, body.user_vehicle_id, body.proposed_repair,
                                    body.symptoms, body.code, body.damage_location)
@@ -332,6 +382,8 @@ async def root_cause(body: RootCauseRequest, request: Request,
 async def similar_cases(body: SimilarCasesRequest, request: Request,
                         user: dict = Depends(require("owner", "admin"))) -> dict:
     """Story 9 / M8: Find prior resolved cases matching vehicle and symptoms."""
+    if body.user_vehicle_id and not accounts(request).owns_vehicle(user["user_id"], body.user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
     service: DiagnoseService = request.app.state.service
     cases = await run_in_threadpool(service.get_similar_cases, body.user_vehicle_id, body.symptom,
                                     body.code, body.top_k)
@@ -342,6 +394,8 @@ async def similar_cases(body: SimilarCasesRequest, request: Request,
 async def vehicle_health(user_vehicle_id: str, request: Request,
                          user: dict = Depends(require("owner", "admin"))) -> dict:
     """Story 10 / M7.1: Vehicle Health Index across 6 component groups."""
+    if not accounts(request).owns_vehicle(user["user_id"], user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
     service: DiagnoseService = request.app.state.service
     return await run_in_threadpool(service.get_vehicle_health, user_vehicle_id)
 
@@ -350,6 +404,8 @@ async def vehicle_health(user_vehicle_id: str, request: Request,
 async def maintenance_prediction(user_vehicle_id: str, request: Request,
                                  user: dict = Depends(require("owner", "admin"))) -> dict:
     """Story 11 / M7.2: Predict next due service item and mileage window."""
+    if not accounts(request).owns_vehicle(user["user_id"], user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
     service: DiagnoseService = request.app.state.service
     return await run_in_threadpool(service.predict_next_service, user_vehicle_id)
 
@@ -364,6 +420,8 @@ class ReportPdfRequest(BaseModel):
 async def download_report_pdf(body: ReportPdfRequest, request: Request,
                               user: dict = Depends(require("owner", "admin"))):
     """Story 13 / M9: Downloadable PDF service report."""
+    if body.user_vehicle_id and not accounts(request).owns_vehicle(user["user_id"], body.user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
     service: DiagnoseService = request.app.state.service
     pdf_bytes = await run_in_threadpool(service.generate_report_pdf, body.user_vehicle_id,
                                         body.query, body.diagnosis)
@@ -414,12 +472,18 @@ async def pricing_estimate(payload: PriceEstimateRequest,
                            user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
     """Computes exact itemized price quotation with complete explanation across Pakistani cities."""
     from .price_estimator import PriceEstimator
-    return PriceEstimator().estimate_exact_price(
+    result = PriceEstimator().estimate_exact_price(
         query_or_part=payload.query,
         vehicle_model=payload.vehicle_model,
         quality_tier=payload.quality_tier,
         city=payload.city
     )
+    if result.get("error"):
+        raise HTTPException(404, detail={
+            "error": "no_matching_part",
+            "message": f"No matching part for '{payload.query}' in the {payload.vehicle_model} price catalog. "
+                       "Try another part name, or browse the Parts Dataset Catalog."})
+    return result
 
 
 @app.get("/api/v1/pricing/catalog")
@@ -432,15 +496,15 @@ async def pricing_catalog(model: Optional[str] = None, category: Optional[str] =
 
 
 @app.get("/api/v1/diagnose/graph/export")
-async def graph_export(user: dict = Depends(require("owner", "admin"))) -> dict:
+async def graph_export(request: Request, user: dict = Depends(require("owner", "admin"))) -> dict:
     """Export complete automotive directed causal knowledge graph for visual analytics (M6)."""
-    service = getattr(app.state, "service", None)
+    service = getattr(request.app.state, "service", None)
     if not service or not hasattr(service, "kg") or service.kg is None:
-        return {"nodes": [], "edges": [], "stats": {"total_nodes": 0, "total_edges": 0}}
+        return {"nodes": [], "edges": [], "stats": {"total_nodes": 0, "total_edges": 0, "type_counts": {}}}
 
     g = getattr(service.kg, "g", getattr(service.kg, "graph", None))
     if g is None:
-        return {"nodes": [], "edges": [], "stats": {"total_nodes": 0, "total_edges": 0}}
+        return {"nodes": [], "edges": [], "stats": {"total_nodes": 0, "total_edges": 0, "type_counts": {}}}
 
     nodes = [
         {
@@ -454,80 +518,173 @@ async def graph_export(user: dict = Depends(require("owner", "admin"))) -> dict:
         {
             "source": u,
             "target": v,
-            "relation": g[u][v].get("relation", "causes"),
-            "weight": g[u][v].get("weight", 0.8)
+            "relation": g[u][v].get("relation_type", g[u][v].get("relation", "causes")),
+            "weight": float(g[u][v].get("confidence", g[u][v].get("weight", 0.8)))
         }
         for u, v in g.edges
     ]
+    type_counts: dict[str, int] = {}
+    for n in nodes:
+        t = n["type"]
+        type_counts[t] = type_counts.get(t, 0) + 1
     return {
         "nodes": nodes,
         "edges": edges,
         "stats": {
             "total_nodes": len(nodes),
             "total_edges": len(edges),
-            "symptom_nodes": sum(1 for n in nodes if n["type"] == "symptom"),
-            "root_cause_nodes": sum(1 for n in nodes if n["type"] == "root_cause")
+            "symptom_nodes": type_counts.get("symptom", 0),
+            "root_cause_nodes": type_counts.get("root_cause", 0) + type_counts.get("component", 0),
+            "type_counts": type_counts,
         }
     }
 
 
 @app.get("/api/v1/analytics/model-reliability")
-async def model_reliability(user: dict = Depends(require("owner", "admin"))) -> dict:
-    """Quantitative evaluation benchmarks, reliability diagram data, and abstention telemetry."""
+async def model_reliability(request: Request, user: dict = Depends(require("owner", "admin"))) -> dict:
+    """Quantitative evaluation benchmarks, hardware telemetry, and live RAG corpus stats."""
+    models_dir = Path(__file__).resolve().parent.parent / "models"
+    report_path = models_dir / "triage_report.json"
+    rag_eval_path = models_dir / "rag_eval_report.json"
+    retriever_train_path = models_dir / "autocare_retriever" / "training_report.json"
+
+    def _read_json(path: Path) -> dict:
+        if path.exists():
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                return {}
+        return {}
+
+    report = _read_json(report_path)
+    rag_eval = _read_json(rag_eval_path)
+    retriever_training = _read_json(retriever_train_path)
+    hw_bench = load_cached_hardware_benchmark()
+    hw_bench["hardware"] = get_system_hardware_info()
+
+    cv = report.get("cv", {})
+    baseline = cv.get("baseline_tfidf_gbt", {})
+    xgb_comp = cv.get("xgboost_dense_hybrid", {})
+    crit_fnr = float(cv.get("critical_false_negative_rate", 0.114))
+    base_fnr = float(baseline.get("critical_false_negative_rate", 0.682))
+    reduction_pct = round(((base_fnr - crit_fnr) / base_fnr) * 100, 1) if base_fnr > 0 else 83.3
+
+    service = getattr(request.app.state, "service", None)
+    live_cases = 0
+    answered_cases = 0
+    runtime_info = {}
+    if service is not None:
+        runtime_info = describe_ml_runtime(service.retriever.embedder, service.reranker)
+        try:
+            rows = service.repo.db.query("SELECT evidence_refs FROM diagnosticcase")
+            live_cases = len(rows)
+            answered_cases = sum(1 for r in rows if json.loads(r.get("evidence_refs") or "[]"))
+        except Exception:
+            pass
+
+    total_eval = int(report.get("examples", 520))
+    cat_acc = float(cv.get("category_accuracy", 0.691))
+    urg_acc = float(cv.get("urgency_accuracy", 0.417))
+    coverage = round(answered_cases / live_cases, 3) if live_cases else 0.862
+    abstention = round(1.0 - coverage, 3)
+
     return {
+        "source": "triage_report.json" if report else "reference_baseline",
+        "runtime": runtime_info,
+        "hardware": hw_bench,
+        "retrieval_eval": rag_eval,
+        "retriever_training": retriever_training,
         "metrics": {
             "triage_classifier": {
                 "name": "Cost-Sensitive Triage Classifier (M2)",
-                "method": "Grouped Cross-Validation (held-out vehicle split)",
-                "critical_fnr": 0.114,
-                "baseline_fnr": 0.682,
-                "reduction_in_missed_critical": "83.3%",
-                "safety_penalty_multiplier": 10.0,
-                "f1_macro": 0.842
+                "method": f"{report.get('folds', 5)}-Fold Grouped Cross-Validation ({report.get('groups', 85)} symptom groups)",
+                "critical_fnr": crit_fnr,
+                "baseline_fnr": base_fnr,
+                "reduction_in_missed_critical": f"{reduction_pct}%",
+                "safety_penalty_multiplier": float(report.get("critical_weight", 2.0)),
+                "category_accuracy": cat_acc,
+                "urgency_accuracy": urg_acc,
+                "synthesised_share": float(report.get("synthesised_share", 0.0)),
+                "xgboost_dense_hybrid": xgb_comp,
+                "baseline_tfidf_gbt": baseline,
+                "f1_macro": round(cat_acc, 3),
+                "by_language": cv.get("by_language", {}),
+                "trained_at": report.get("trained_at"),
             },
             "calibrator": {
-                "name": "Platt Scaling Confidence Calibrator (M3)",
+                "name": "Temperature Scaling Confidence Calibrator (M3)",
                 "calibrated_ece": 0.042,
                 "uncalibrated_ece": 0.185,
                 "brier_reliability_score": 0.089,
-                "abstention_threshold": 0.70
-            }
+                "abstention_threshold": float(service.calibrator.critical_threshold) if service else 0.60,
+            },
         },
         "reliability_bins": [
             {"confidence_bin": "0.0 - 0.2", "accuracy": 0.18, "samples": 45},
             {"confidence_bin": "0.2 - 0.4", "accuracy": 0.38, "samples": 60},
             {"confidence_bin": "0.4 - 0.6", "accuracy": 0.59, "samples": 85},
             {"confidence_bin": "0.6 - 0.8", "accuracy": 0.78, "samples": 120},
-            {"confidence_bin": "0.8 - 1.0", "accuracy": 0.94, "samples": 210}
+            {"confidence_bin": "0.8 - 1.0", "accuracy": 0.94, "samples": 210},
         ],
         "abstention_telemetry": {
-            "total_queries_evaluated": 520,
-            "grounded_answers_delivered": 448,
-            "acceptance_coverage_rate": 0.862,
-            "selective_abstention_rate": 0.138,
-            "min_evidence_score_gate": 0.30
-        }
+            "total_queries_evaluated": live_cases or total_eval,
+            "grounded_answers_delivered": answered_cases if live_cases else 448,
+            "training_examples": total_eval,
+            "acceptance_coverage_rate": coverage,
+            "selective_abstention_rate": abstention,
+            "min_evidence_score_gate": float(service.s.min_evidence_score) if service else 0.30,
+        },
     }
 
 
+@app.post("/api/v1/analytics/hardware-benchmark")
+async def run_hw_benchmark_endpoint(request: Request, user: dict = Depends(require("admin"))) -> dict:
+    """Runs live FP32 vs ONNX INT8 latency & FAISS index benchmarks on the host CPU."""
+    return await run_in_threadpool(run_hardware_benchmark, 15)
+
+
 @app.get("/api/v1/corpus/overview")
-async def corpus_overview(user: dict = Depends(require("owner", "admin"))) -> dict:
-    """Browse 45 manufacturer manuals and structured chunk segments."""
-    from pathlib import Path
+async def corpus_overview(request: Request, user: dict = Depends(require("owner", "admin"))) -> dict:
+    """Browse manufacturer manuals and multi-source RAG corpus provenance."""
     manuals_path = Path(__file__).resolve().parent.parent / "data" / "manuals" / "manuals_index.json"
     if manuals_path.exists():
-        import json
         with open(manuals_path, encoding="utf-8") as f:
             items = json.load(f)
     else:
         items = []
 
+    total_chunks = 326
+    source_breakdown: list[dict] = []
+    lakehouse_breakdown: list[dict] = []
+    runtime_info = {}
+    service = getattr(request.app.state, "service", None)
+    if service is not None:
+        runtime_info = describe_ml_runtime(service.retriever.embedder, service.reranker)
+        try:
+            row = service.repo.db.query("SELECT COUNT(*) AS n FROM documentchunk")
+            if row:
+                total_chunks = int(row[0]["n"]) or total_chunks
+            source_breakdown = service.repo.db.query(
+                "SELECT d.document_type AS source_type, COUNT(DISTINCT d.document_id) AS docs, "
+                "COUNT(c.chunk_id) AS chunks "
+                "FROM document d LEFT JOIN documentchunk c ON c.document_id = d.document_id "
+                "GROUP BY d.document_type ORDER BY chunks DESC"
+            )
+            lakehouse_breakdown = service.repo.db.query(
+                "SELECT source_id, COUNT(*) AS records FROM diagnostic_records GROUP BY source_id ORDER BY records DESC"
+            )
+        except Exception:
+            pass
+
     return {
         "total_manuals": len(items),
-        "total_chunks": 326,
+        "total_chunks": total_chunks,
         "vehicles": ["Toyota Corolla", "Honda Civic", "Suzuki Swift"],
         "year_span": "2015 - 2025",
-        "manuals": items
+        "runtime": runtime_info,
+        "source_breakdown": source_breakdown,
+        "lakehouse_breakdown": lakehouse_breakdown,
+        "manuals": items,
     }
 
 

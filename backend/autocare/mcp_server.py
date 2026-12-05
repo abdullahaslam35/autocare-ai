@@ -206,7 +206,7 @@ def execute_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
     elif name == "sync_cloud_git":
         return {
             "status": "connected",
-            "remote": "https://github.com/marketbul/autocare-ai.git",
+            "remote": "https://github.com/abdullahaslam35/autocare-ai.git",
             "branch": args.get("target_branch", "main"),
             "mcp_link": "Cloud-to-Repository bidirectional synchronization verified active.",
         }

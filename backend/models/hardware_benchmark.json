@@ -1,0 +1,71 @@
+{
+  "hardware": {
+    "cpu_model": "11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz",
+    "logical_cores": 8,
+    "ram_total_gb": 15.83,
+    "ram_available_gb": 6.13,
+    "process_rss_mb": 1826.23,
+    "accelerator": "CPU (Intel AVX-512 / VNNI)",
+    "pytorch_mkldnn": true,
+    "torch_threads": 4,
+    "onnxruntime_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "bi_encoder": {
+    "pytorch_fp32": {
+      "mean_ms": 34.86,
+      "p50_ms": 34.79,
+      "p95_ms": 40.39,
+      "qps": 28.68,
+      "disk_mb": 448.83,
+      "cosine_parity": 1.0
+    },
+    "onnx_fp32": {
+      "mean_ms": 10.3,
+      "p50_ms": 10.13,
+      "p95_ms": 12.78,
+      "qps": 97.08,
+      "disk_mb": 448.51,
+      "cosine_parity": 1.0
+    },
+    "onnx_int8": {
+      "mean_ms": 7.32,
+      "p50_ms": 6.94,
+      "p95_ms": 9.37,
+      "qps": 136.63,
+      "disk_mb": 112.69,
+      "cosine_parity": 0.96461
+    },
+    "int8_speedup_vs_pytorch": 5.01,
+    "int8_size_compression": 3.98
+  },
+  "cross_encoder_reranker": {
+    "onnx_fp32": {
+      "mean_ms": 129.48,
+      "p50_ms": 124.24,
+      "p95_ms": 168.8,
+      "qps": 7.72,
+      "disk_mb": 86.78,
+      "passages_per_call": 15
+    },
+    "onnx_int8": {
+      "mean_ms": 56.75,
+      "p50_ms": 54.84,
+      "p95_ms": 72.89,
+      "qps": 17.62,
+      "disk_mb": 21.99,
+      "passages_per_call": 15
+    }
+  },
+  "faiss_index": {
+    "n_vectors": 5000,
+    "dim": 384,
+    "flat_ip_build_ms": 2.61,
+    "flat_ip_query_ms": 0.247,
+    "hnsw_build_ms": 1517.91,
+    "hnsw_query_ms": 0.267,
+    "hnsw_recall_vs_exact": 0.916
+  }
+}
