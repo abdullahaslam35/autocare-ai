@@ -1,0 +1,126 @@
+{
+  "trained_at": "2026-12-01T21:16:33+00:00",
+  "examples": 1809,
+  "groups": 1666,
+  "folds": 5,
+  "data_fingerprint": "6c21e951739ac548",
+  "synthesised_share": 0.114,
+  "critical_recall_target": 0.95,
+  "critical_weight": 2.5,
+  "C": 4.0,
+  "cv": {
+    "category_accuracy": 0.813,
+    "urgency_accuracy": 0.847,
+    "category": {
+      "engine": {
+        "precision": 0.709,
+        "recall": 0.68,
+        "f1": 0.694,
+        "support": 272
+      },
+      "transmission": {
+        "precision": 0.84,
+        "recall": 0.823,
+        "f1": 0.832,
+        "support": 243
+      },
+      "braking": {
+        "precision": 0.884,
+        "recall": 0.891,
+        "f1": 0.887,
+        "support": 247
+      },
+      "electrical": {
+        "precision": 0.763,
+        "recall": 0.841,
+        "f1": 0.8,
+        "support": 252
+      },
+      "cooling": {
+        "precision": 0.789,
+        "recall": 0.826,
+        "f1": 0.807,
+        "support": 172
+      },
+      "suspension_steering": {
+        "precision": 0.876,
+        "recall": 0.793,
+        "f1": 0.832,
+        "support": 241
+      },
+      "tyres_wheels": {
+        "precision": 0.905,
+        "recall": 0.866,
+        "f1": 0.885,
+        "support": 187
+      },
+      "general": {
+        "precision": 0.767,
+        "recall": 0.81,
+        "f1": 0.788,
+        "support": 195
+      }
+    },
+    "urgency": {
+      "low": {
+        "precision": 0.806,
+        "recall": 0.877,
+        "f1": 0.84,
+        "support": 57
+      },
+      "moderate": {
+        "precision": 0.956,
+        "recall": 0.875,
+        "f1": 0.914,
+        "support": 1421
+      },
+      "high": {
+        "precision": 0.563,
+        "recall": 0.784,
+        "f1": 0.656,
+        "support": 125
+      },
+      "critical": {
+        "precision": 0.515,
+        "recall": 0.68,
+        "f1": 0.586,
+        "support": 206
+      }
+    },
+    "critical_false_negative_rate": 0.32,
+    "critical_predicted_low": 0,
+    "critical_threshold": 0.49,
+    "by_language": {
+      "en": {
+        "n": 1497,
+        "category_accuracy": 0.823,
+        "urgency_accuracy": 0.876
+      },
+      "roman_ur": {
+        "n": 176,
+        "category_accuracy": 0.795,
+        "urgency_accuracy": 0.716
+      },
+      "ur": {
+        "n": 136,
+        "category_accuracy": 0.721,
+        "urgency_accuracy": 0.699
+      }
+    },
+    "cross_language_consistency": 0.432,
+    "baseline_tfidf_gbt": {
+      "category_accuracy": 0.757,
+      "urgency_accuracy": 0.841,
+      "critical_false_negative_rate": 0.743
+    },
+    "xgboost_dense_hybrid": {
+      "category_accuracy": 0.777,
+      "urgency_accuracy": 0.846,
+      "critical_false_negative_rate": 0.718
+    }
+  },
+  "file_fingerprint": "735455c432197573",
+  "with_dtc": true,
+  "embedding_model": "autocare-e5-small-onnx-int8",
+  "embedding_dim": 384
+}
