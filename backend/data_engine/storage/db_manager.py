@@ -39,6 +39,12 @@ PLATFORM_TO_SOURCE_ID = {
     "automotive_blog_research": "automotive_blog_research",
     "stackexchange_mechanics": "stackexchange_mechanics",
     "nhtsa_official_api": "nhtsa_official_api",
+    "youtube_transcript": "youtube_transcripts",
+    "youtube_transcripts": "youtube_transcripts",
+    "screenshot_ocr": "screenshot_ocr_records",
+    "screenshot_ocr_records": "screenshot_ocr_records",
+    "web_research": "web_automotive_research",
+    "web_automotive_research": "web_automotive_research",
 }
 
 
