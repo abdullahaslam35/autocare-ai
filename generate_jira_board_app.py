@@ -428,7 +428,7 @@ def generate_jira_board_html():
     print(f"[OK] Generated Interactive Jira App: {html_path}")
 
     # Create Batch Launchers
-    bat_content = """@echo off
+    bat_content = f"""@echo off
 title AutoCare AI - Jira Agile Board Launcher
 echo ======================================================================
 echo           Opening AutoCare AI Jira Software Agile Board
@@ -437,20 +437,27 @@ echo.
 echo [INFO] Launching interactive Jira Kanban Board in your default browser...
 start "" "%~dp0JIRA_LOCAL_BOARD.html"
 echo.
-echo [SUCCESS] Jira Board opened! Showing all 138 Tickets & Git Commits.
+echo [SUCCESS] Jira Board opened! Showing all {len(tickets)} Tickets & Git Commits.
 echo.
 """
     bat_path = os.path.join(base_dir, "OPEN_JIRA_APP.bat")
     with open(bat_path, "w", encoding="utf-8") as f:
         f.write(bat_content)
 
-    # Sync to Desktop and Desktop Deliverables
-    shutil.copy2(html_path, os.path.join(desktop_dir, "JIRA_LOCAL_BOARD.html"))
-    shutil.copy2(bat_path, os.path.join(desktop_dir, "OPEN_JIRA_APP.bat"))
-    shutil.copy2(html_path, os.path.join(deliverable_dir, "JIRA_LOCAL_BOARD.html"))
-    shutil.copy2(bat_path, os.path.join(deliverable_dir, "OPEN_JIRA_APP.bat"))
+    # Sync to Desktop and Deliverables (if directory exists)
+    if os.path.isdir(desktop_dir):
+        shutil.copy2(html_path, os.path.join(desktop_dir, "JIRA_LOCAL_BOARD.html"))
+        shutil.copy2(bat_path, os.path.join(desktop_dir, "OPEN_JIRA_APP.bat"))
+    if os.path.isdir(deliverable_dir):
+        shutil.copy2(html_path, os.path.join(deliverable_dir, "JIRA_LOCAL_BOARD.html"))
+        shutil.copy2(bat_path, os.path.join(deliverable_dir, "OPEN_JIRA_APP.bat"))
 
-    print("[SYNC] Copied JIRA_LOCAL_BOARD.html and OPEN_JIRA_APP.bat to Desktop and Deliverables!")
+    aligned_jira_dir = r"C:\Users\ABDUL\.gemini\antigravity\scratch\AutoCare_AI\03_Jira_Agile_and_Workflows"
+    if os.path.isdir(aligned_jira_dir):
+        shutil.copy2(html_path, os.path.join(aligned_jira_dir, "01_JIRA_LOCAL_BOARD.html"))
+        shutil.copy2(csv_path, os.path.join(aligned_jira_dir, "05_jira_tickets_import.csv"))
+
+    print(f"[SYNC] Jira Board synced cleanly ({len(tickets)} tickets).")
 
 if __name__ == "__main__":
     generate_jira_board_html()
