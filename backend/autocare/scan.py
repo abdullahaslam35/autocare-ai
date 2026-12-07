@@ -57,7 +57,13 @@ def decode_data_url(data_url: str, max_bytes: int) -> tuple[bytes, str]:
         raise ImageRejected(f"The photo is too large (max {max_bytes // 1_000_000} MB).")
     if len(raw) < 100:
         raise ImageRejected("The photo is empty.")
-    return raw, mime
+    # KAN-55: trust the file's own bytes, not the type the browser claims, and drop EXIF/GPS
+    # before the photo goes to any OCR or vision provider.
+    from .security import sniff_image_type, strip_metadata
+    real = sniff_image_type(raw)
+    if real is None or real not in ALLOWED_TYPES:
+        raise ImageRejected("That file is not a real JPEG, PNG or WebP photo.")
+    return strip_metadata(raw, real), real
 
 
 def codes_in_text(text: str) -> tuple[list[str], bool]:

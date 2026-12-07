@@ -177,3 +177,9 @@ CREATE TABLE IF NOT EXISTS pricereference (
     observation_count INTEGER DEFAULT 1
 );
 
+
+-- Signed-out tokens (KAN-50). A token whose jti is here is rejected until it expires anyway.
+CREATE TABLE IF NOT EXISTS revokedtoken (
+    jti         TEXT PRIMARY KEY,
+    expires_at  BIGINT NOT NULL
+);

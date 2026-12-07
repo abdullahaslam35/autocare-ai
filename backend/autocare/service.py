@@ -22,6 +22,7 @@ from .schemas import (Abstention, Alternative, Citation, Claim, DiagnoseResponse
                       RetrievedPassage, TriageOut, VehicleOut)
 from .triage import (CATEGORY_LABEL, URGENCY_ACTION, URGENCY_LABEL, Triage, TriageClassifier)
 from .text import extract_dtcs, tokenize
+from .security import redact_pii, screen_evidence
 from .validation import validate_claims
 
 log = logging.getLogger("autocare.diagnose")
@@ -120,6 +121,13 @@ class DiagnoseService:
             retrieval_query = f"{query} {expansion}".strip()
         result = self.retriever.retrieve(vehicle, retrieval_query, dtcs)
         result.signals["retrieval_query"] = retrieval_query
+        # KAN-53: passages with instruction-like text never reach the LLM (prompt injection /
+        # poisoned community posts). They are counted so the screen and audit can show it.
+        result.evidence, blocked = screen_evidence(result.evidence)
+        if blocked:
+            result.signals["evidence_blocked_injection"] = blocked
+            log.warning("blocked %d passage(s) with instruction-like text: %s", len(blocked),
+                        [b["chunk_id"] for b in blocked])
         if dtcs:
             result.signals["code_source"] = code_source
 
@@ -162,13 +170,13 @@ class DiagnoseService:
                     numbers[e.chunk.chunk_id] = len(numbers) + 1
                     cited.append(e)
                 nums.append(numbers[e.chunk.chunk_id])
-            claims.append(Claim(text=vc.text, citations=nums))
+            claims.append(Claim(text=redact_pii(vc.text), citations=nums))   # KAN-54
 
         citations = [
             Citation(number=numbers[e.chunk.chunk_id], chunk_id=e.chunk.chunk_id,
                      document_id=e.chunk.document_id, document_name=e.chunk.document_name,
                      document_type=e.chunk.document_type, section=e.chunk.section,
-                     page_number=e.chunk.page_number, excerpt=_excerpt(e.chunk.text))
+                     page_number=e.chunk.page_number, excerpt=redact_pii(_excerpt(e.chunk.text)))
             for e in cited
         ]
         answer_lang = getattr(self.generator, "language", None) or lang

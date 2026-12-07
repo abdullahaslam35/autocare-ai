@@ -9,7 +9,7 @@ import json
 import re
 import uuid
 
-from .auth import ROLES, hash_password, verify_password
+from .auth import ROLES, hash_password, needs_rehash, verify_password
 from .config import PLANNED_MODELS, Settings, is_supported
 from .db import Database
 from .repository import Repository, encode_embedding
@@ -100,6 +100,10 @@ class Accounts:
     def authenticate(self, email: str, password: str) -> dict | None:
         rows = self.db.query("SELECT * FROM appuser WHERE email = :e", {"e": (email or "").strip().lower()})
         if rows and verify_password(password or "", rows[0]["password_hash"]):
+            if needs_rehash(rows[0]["password_hash"]):
+                # Upgrade old PBKDF2 hashes to Argon2id now that we know the password.
+                self.db.execute("UPDATE appuser SET password_hash = :h WHERE user_id = :u",
+                                {"h": hash_password(password), "u": rows[0]["user_id"]})
             return _public(rows[0])
         return None
 

@@ -33,6 +33,7 @@ from .retrieval import Retriever
 import logging
 
 from .damage import MAX_PHOTOS, DamageService, build_damage_assessor
+from .security import LOCAL_ORIGIN_REGEX, LoginGuard, SecurityHeaders, build_csp
 from .scan import ImageRejected, build_code_reader, friendly_provider_error, read_codes
 from .schemas import (DiagnoseRequest, DiagnoseResponse, ErrorResponse,
                       HealthIndexResponse, NextServiceResponse,
@@ -77,8 +78,18 @@ async def lifespan(app: FastAPI):
 
 settings = load_settings()
 app = FastAPI(title="AutoCare AI", version="0.2.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
-                   allow_methods=["*"], allow_headers=["*"])
+
+# Browsers may call the API only from this app or a local dev server; add more origins with
+# AUTOCARE_CORS_ORIGINS="https://a.example,https://b.example" (KAN-52). Mobile apps are not affected.
+import os as _os
+_extra_origins = [o.strip() for o in _os.getenv("AUTOCARE_CORS_ORIGINS", "").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=_extra_origins, allow_origin_regex=LOCAL_ORIGIN_REGEX,
+                   allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+                   allow_headers=["Authorization", "Content-Type"])
+_WEB_INDEX = Path(__file__).resolve().parents[2] / "frontend" / "dist" / "index.html"
+app.add_middleware(SecurityHeaders, csp=build_csp(_WEB_INDEX))
+login_guard = LoginGuard()
+security_log = logging.getLogger("autocare.security")
 
 
 # ---------------------------------------------------------------- errors
@@ -111,10 +122,16 @@ def accounts(request: Request) -> Accounts:
 def current_user(request: Request, authorization: Optional[str] = Header(None)) -> dict:
     token = (authorization or "").removeprefix("Bearer ").strip()
     data = read_token(token) if token else None
+    if data and data.get("jti") and _is_revoked(request, data["jti"]):
+        data = None
     user = accounts(request).get_user(data["sub"]) if data else None
     if not user:
         raise HTTPException(401, detail={"error": "signed_out", "message": "Please sign in again."})
     return user          # role is read fresh from the database, not trusted from the token
+
+
+def _is_revoked(request: Request, jti: str) -> bool:
+    return bool(accounts(request).db.query("SELECT 1 FROM revokedtoken WHERE jti = :j", {"j": jti}))
 
 
 def require(*roles: str):
@@ -163,10 +180,32 @@ async def register(body: SignUp, request: Request) -> dict:
 
 @app.post("/api/v1/auth/login")
 async def login(body: SignIn, request: Request) -> dict:
+    ip = request.client.host if request.client else "-"
+    wait = login_guard.retry_after(body.email, ip)
+    if wait:
+        security_log.warning("login blocked (locked) email=%s ip=%s", body.email, ip)
+        raise HTTPException(429, headers={"Retry-After": str(wait)},
+                            detail={"error": "too_many_attempts",
+                                    "message": f"Too many wrong passwords. Try again in {max(1, wait // 60)} minutes."})
     user = await run_in_threadpool(accounts(request).authenticate, body.email, body.password)
     if not user:
+        login_guard.record_failure(body.email, ip)
+        security_log.info("login failed email=%s ip=%s", body.email, ip)
         raise HTTPException(401, detail={"error": "bad_login", "message": "Email or password is incorrect."})
+    login_guard.record_success(body.email, ip)
     return _session(user)
+
+
+@app.post("/api/v1/auth/logout", status_code=204)
+async def logout(request: Request, authorization: Optional[str] = Header(None)) -> None:
+    """Revoke this sign-in token on the server, so a copied token stops working too."""
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    data = read_token(token) if token else None
+    if data and data.get("jti"):
+        await run_in_threadpool(
+            accounts(request).db.execute,
+            "INSERT INTO revokedtoken (jti, expires_at) VALUES (:j, :e) ON CONFLICT (jti) DO NOTHING",
+            {"j": data["jti"], "e": int(data["exp"])})
 
 
 _LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}

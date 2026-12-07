@@ -166,3 +166,9 @@ CREATE TABLE IF NOT EXISTS pricereference (
 -- [2026-05-13] test(dtc): [AUT-102] add asser
 
 -- [2026-05-13] test(dtc): [AUT-102] add assertions by Talha Ali Bhatti
+
+-- Signed-out tokens (KAN-50). A token whose jti is here is rejected until it expires anyway.
+CREATE TABLE IF NOT EXISTS revokedtoken (
+    jti         TEXT PRIMARY KEY,
+    expires_at  BIGINT NOT NULL
+);
