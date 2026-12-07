@@ -14,9 +14,11 @@ if "%LOCAL_IP%"=="" set LOCAL_IP=127.0.0.1
 :: Check if server is running, if not start it on 0.0.0.0
 netstat -ano | findstr :8000 | findstr LISTENING >nul 2>&1
 if %errorlevel% neq 0 (
-    echo [INFO] Starting AutoCare AI server on port 8000 across all interfaces (0.0.0.0)...
-    start /b python -m uvicorn autocare.api:app --host 0.0.0.0 --port 8000 --app-dir "%~dp0backend"
-    timeout /t 3 /nobreak >nul
+    echo [INFO] Starting AutoCare AI server on port 8000 across all interfaces ^(0.0.0.0^)...
+    cd /d "%~dp0backend"
+    start /b python -m uvicorn autocare.api:app --host 0.0.0.0 --port 8000
+    echo [INFO] Waiting for server health check...
+    powershell -NoProfile -Command "for ($i=0; $i -lt 50; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/api/v1/health -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } } catch {}; Start-Sleep -Milliseconds 500 }" >nul 2>&1
 )
 
 echo.

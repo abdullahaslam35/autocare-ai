@@ -4,11 +4,20 @@ pydantic>=2.6
 numpy>=1.26
 httpx>=0.27
 pdfplumber>=0.11
-psycopg[binary]>=3.1        # PostgreSQL (not needed for SQLite dev)
-sentence-transformers==3.3.1  # BGE-M3 + BGE reranker (AUTOCARE_ML_BACKEND=models)
-transformers==4.46.3
-regex==2024.11.6            # newer builds are blocked by Windows Smart App Control on some PCs
-scikit-learn>=1.3           # Story 4 classifier (already installed with sentence-transformers)
-Pillow>=10                  # Story 3 (only for AUTOCARE_CODE_READER=tesseract)
-networkx>=3.0               # M6 Knowledge Graph causal engine
-reportlab>=4.0              # M9 PDF Service Audit Report generator
+psycopg[binary]>=3.1             # PostgreSQL (optional for SQLite dev)
+sentence-transformers>=3.3.1     # Dense bi-encoder + cross-encoder + contrastive trainer
+transformers>=4.46.3
+faiss-cpu>=1.8.0                 # SIMD / HNSW dense vector retrieval
+onnx>=1.16.0                     # ONNX graph export for CPU inference
+onnxscript>=0.2.0
+onnxruntime>=1.19.0              # AVX-512 / VNNI INT8 quantized inference
+rapidocr-onnxruntime>=1.2.0      # Offline CPU ONNX screenshot & scanner OCR
+youtube-transcript-api>=0.6.2    # Public YouTube captions harvester
+datasets>=2.20.0
+accelerate>=0.30.0
+psutil>=5.9.0                    # Hardware memory RSS & CPU telemetry
+scikit-learn>=1.3
+xgboost>=2.0.0
+Pillow>=10
+networkx>=3.0
+reportlab>=4.0

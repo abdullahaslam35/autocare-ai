@@ -7,7 +7,7 @@ echo.
 
 cd /d "%~dp0"
 
-echo [1/3] Checking Python installation...
+echo [1/4] Checking Python installation...
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
     echo [ERROR] Python is not installed or not in PATH!
@@ -18,19 +18,23 @@ if %errorlevel% neq 0 (
 echo [OK] Python is available.
 echo.
 
-echo [2/3] Installing Python backend dependencies...
-pip install -r backend\requirements.txt
-if %errorlevel% neq 0 (
-    echo [WARNING] Some dependencies failed, proceeding with standard runner...
+echo [2/4] Initializing backend configuration...
+if not exist "backend\.env" (
+    if exist "backend\.env.example" (
+        copy /y "backend\.env.example" "backend\.env" >nul
+        echo [OK] Created backend\.env from backend\.env.example.
+    )
+) else (
+    echo [OK] Existing backend\.env preserved.
 )
 echo.
 
-echo [3/3] Launching AutoCare AI Web Portal...
-start OPEN_WEBSITE.bat
-
-echo ======================================================================
-echo [SUCCESS] AutoCare AI is ready and running!
-echo Portal URL: http://localhost:8000/app/#/dashboard
-echo ======================================================================
+echo [3/4] Installing Python backend dependencies...
+pip install -r backend\requirements.txt
+if %errorlevel% neq 0 (
+    echo [WARNING] Some dependencies failed; verify Python 3.10-3.13 x64 if ONNX/FAISS fails.
+)
 echo.
-pause
+
+echo [4/4] Launching AutoCare AI Web Portal...
+call OPEN_WEBSITE.bat
