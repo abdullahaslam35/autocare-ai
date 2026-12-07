@@ -52,22 +52,28 @@ ROMAN_GLOSSARY: dict[str, str] = {
     "tair": "tire", "tyre": "tire", "pahiya": "wheel", "chabi": "key",
     "dabane": "press pressing", "dabata": "press", "dabati": "press",
     "chalate": "driving", "chalatay": "driving", "chalane": "driving", "chalti": "running",
-    "breake": "brake", "break": "brake", "brakes": "brake",
+    "chalta": "running working", "chal": "running working", "self": "cranking starter ignition",
+    "starting": "starting cranking ignition", "trip": "trip cutoff relay",
+    "breake": "brake", "break": "brake", "brakes": "brake pads wear squeal",
+    "missing": "misfire rough idle ignition coil", "band": "stall stops",
+    "nahi": "not failed", "nhi": "not failed", "jam": "seized stuck",
 }
 
 # Urdu-script substring -> English retrieval terms.
 URDU_GLOSSARY: dict[str, str] = {
-    "آواز": "noise sound", "گاڑی": "vehicle", "گرم": "overheat overheating hot temperature",
+    "آواز": "noise sound squeal grinding", "گاڑی": "vehicle", "گرم": "overheat overheating hot temperature",
     "ٹھنڈ": "cold", "دھواں": "smoke exhaust", "بتی": "light indicator warning",
     "لائٹ": "light indicator warning", "تیل": "oil", "آئل": "oil", "پانی": "coolant water",
     "جھٹک": "jerk vibration shaking", "ہلتی": "vibration shaking", "کمپن": "vibration",
-    "بریک": "brake", "انجن": "engine", "ٹائر": "tire", "پہی": "wheel", "بیٹری": "battery",
+    "بریک": "brake brakes pads disc wear indicator squealing", "انجن": "engine",
+    "لگاتے": "pressing applying braking", "لگانے": "pressing applying braking",
+    "ٹائر": "tire", "پہی": "wheel", "بیٹری": "battery",
     "اسٹیئرنگ": "steering", "سٹیئرنگ": "steering", "لیک": "leak", "ٹپک": "leak drip",
-    "خراب": "fault malfunction", "سٹارٹ": "start", "اسٹارٹ": "start", "گیئر": "gear transmission",
-    "کلچ": "clutch", "پٹرول": "fuel petrol", "ایندھن": "fuel", "چیخ": "squeal",
+    "خراب": "fault malfunction", "سٹارٹ": "start cranking ignition", "اسٹارٹ": "start cranking ignition", "گیئر": "gear transmission",
+    "کلچ": "clutch", "پٹرول": "fuel petrol pump", "ایندھن": "fuel pump", "چیخ": "squeal",
     "سیٹی": "whistle squeal", "ایئر بیگ": "airbag", "ائیر بیگ": "airbag",
-    "دھکا": "jerk", "سائلنسر": "exhaust muffler", "اے سی": "air conditioning",
-    "ریڈی ایٹر": "radiator coolant", "چابی": "key",
+    "دھکا": "jerk", "سائلنسر": "exhaust muffler", "اے سی": "air conditioning AC compressor",
+    "ریڈی ایٹر": "radiator coolant", "فین": "cooling fan", "چابی": "key",
 }
 
 
