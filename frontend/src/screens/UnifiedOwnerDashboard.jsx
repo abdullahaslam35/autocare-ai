@@ -1,146 +1,154 @@
 import { useState, useEffect } from "react";
 import DiagnosticQuery from "../components/DiagnosticQuery";
 import LiveMechanicDispatch from "../components/LiveMechanicDispatch";
-import { get, post } from "../api/client";
-import { owner } from "../api/diagnose";
+import { Icon } from "../components/Icons";
+import { get } from "../api/client";
+import { fetchVehicleHealth } from "../api/diagnose";
+
+const DIAGNOSTIC_SCENARIOS = [
+  {
+    title: "Engine Misfire & CEL Blinking",
+    subtitle: "Toyota Corolla Altis 1.8L (2ZR-FE)",
+    urdu: "انجن مسنگ اور چیک لائٹ بلنک",
+    query: "Toyota Corolla start nahi ho rahi aur check engine light blink kar rahi hai with missing issue",
+    code: "P0301",
+    severity: "Critical",
+    pillClass: "pill-urgency u-critical",
+    icon: Icon.bolt,
+  },
+  {
+    title: "Overheating in City Traffic",
+    subtitle: "Honda Civic 1.8L i-VTEC",
+    urdu: "ٹریفک میں انجن گرم ہو رہا ہے",
+    query: "Honda Civic overheating in traffic needle near red line radiator fan not turning on",
+    code: "P0217",
+    severity: "High",
+    pillClass: "pill-urgency u-high",
+    icon: Icon.thermometer,
+  },
+  {
+    title: "Hard Starting & Long Cranking",
+    subtitle: "Fuel & Ignition Subsystem",
+    urdu: "گاڑی دیر سے سٹارٹ ہو رہی ہے",
+    query: "gari start hone me issue kar rahi hai self le rahi hai lekin start nahi hoti fuel pump",
+    code: "Fuel",
+    severity: "Moderate",
+    pillClass: "pill-warn",
+    icon: Icon.key,
+  },
+  {
+    title: "AC Trip & Poor Idle Cooling",
+    subtitle: "Suzuki Cultus / Swift / City",
+    urdu: "اے سی کولنگ چھوڑ دیتا ہے",
+    query: "AC cooling trip kar raha hai aur engine par load le raha hai compressor awaz",
+    code: "HVAC",
+    severity: "Moderate",
+    pillClass: "pill-warn",
+    icon: Icon.snowflake,
+  },
+  {
+    title: "Brake Grinding & Hard Pedal",
+    subtitle: "Toyota Corolla / Yaris",
+    urdu: "بریک سے رگڑ کی آواز اور سختی",
+    query: "Brake press karne par grinding awaz aa rahi hai brake pads wear and rotor damage",
+    code: "Brakes",
+    severity: "Safety",
+    pillClass: "pill-urgency u-high",
+    icon: Icon.alertTriangle,
+  },
+  {
+    title: "CVT / AGS Shift Shudder",
+    subtitle: "Automatic & AGS Drivetrain",
+    urdu: "گیئر شفٹنگ میں جھٹکا اور تاخیر",
+    query: "transmission gear shifting me jerk le rahi hai clutch actuator ya fluid issue",
+    code: "P0730",
+    severity: "Drivetrain",
+    pillClass: "badge-accent",
+    icon: Icon.wrench,
+  },
+];
+
+const CITY_MARKETS = [
+  { name: "Lahore", market: "Bilal Gunj & Montgomery Road" },
+  { name: "Karachi", market: "Plaza, Tariq Rd & Shershah" },
+  { name: "Rawalpindi", market: "Sultan Ka Khoo & Saddar" },
+  { name: "Islamabad", market: "Sector I-9 & G-10 Cluster" },
+];
 
 export function UnifiedOwnerDashboard({
   vehicles = [],
   activeId,
   onPickVehicle,
-  reloadVehicles,
   go,
-  initialQuery = "",
+  askTrigger = null,
 }) {
   const currentVehicle = vehicles.find((v) => v.user_vehicle_id === activeId) || vehicles[0];
 
   const [activeCity, setActiveCity] = useState("Lahore");
   const [quickQuotes, setQuickQuotes] = useState([]);
-  const [demoQuery, setDemoQuery] = useState(initialQuery);
+  const [liveHealth, setLiveHealth] = useState(null);
+  const [localTrigger, setLocalTrigger] = useState(askTrigger);
 
-  // Load sample verified pricing benchmarks for active model
   useEffect(() => {
-    get("/api/v1/pricing/quotes?model=corolla&category=all")
+    if (askTrigger) setLocalTrigger(askTrigger);
+  }, [askTrigger]);
+
+  useEffect(() => {
+    const modelParam = (currentVehicle?.model || "corolla").toLowerCase();
+    get(`/api/v1/pricing/quotes?model=${encodeURIComponent(modelParam)}&category=all`)
       .then((data) => setQuickQuotes((data || []).slice(0, 4)))
       .catch(() => {});
-  }, [activeId]);
+  }, [currentVehicle?.model]);
 
-  // Automotive mechanic diagnostic quick scenarios
-  const diagnosticScenarios = [
-    {
-      title: "Engine Misfire & CEL Blinking",
-      subtitle: "Toyota Corolla Altis 1.8L (2ZR-FE)",
-      urdu: "انجن مسنگ اور چیک لائٹ بلنک",
-      query: "Toyota Corolla start nahi ho rahi aur check engine light blink kar rahi hai with missing issue",
-      code: "P0301",
-      severity: "Critical",
-      color: "#ef4444",
-      icon: "⚡",
-    },
-    {
-      title: "Overheating in City Traffic",
-      subtitle: "Honda Civic 1.8L i-VTEC",
-      urdu: "ٹریفک میں انجن گرم ہو رہا ہے",
-      query: "Honda Civic overheating in traffic needle near red line radiator fan not turning on",
-      code: "P0217",
-      severity: "High Urgency",
-      color: "#f59e0b",
-      icon: "🌡️",
-    },
-    {
-      title: "Hard Starting & Long Cranking",
-      subtitle: "Universal Multi-Model",
-      urdu: "گاڑی دیر سے سٹارٹ ہو رہی ہے",
-      query: "gari start hone me issue kar rahi hai self le rahi hai lekin start nahi hoti fuel pump",
-      code: "Fuel Pump",
-      severity: "Caution",
-      color: "#3b82f6",
-      icon: "🔑",
-    },
-    {
-      title: "AC Trip & Poor Cooling on Idle",
-      subtitle: "Suzuki Cultus / Swift / City",
-      urdu: "اے سی کولنگ چھوڑ دیتا ہے",
-      query: "AC cooling trip kar raha hai aur engine par load le raha hai compressor awaz",
-      code: "AC Clutch",
-      severity: "Moderate",
-      color: "#10b981",
-      icon: "❄️",
-    },
-    {
-      title: "Brake Grinding & Hard Pedal",
-      subtitle: "Toyota Yaris / Corolla GLi",
-      urdu: "بریک سے رگڑ کی آواز اور سختی",
-      query: "Brake press karne par grinding awaz aa rahi hai brake pads wear and rotor damage",
-      code: "Brake Pads",
-      severity: "Safety Inspection",
-      color: "#8b5cf6",
-      icon: "🛑",
-    },
-    {
-      title: "AGS Gear Shift Delay & Jerking",
-      subtitle: "Suzuki Alto 660cc AGS",
-      urdu: "گیئر شفٹنگ میں جھٹکا اور تاخیر",
-      query: "Suzuki Alto AGS gear shifting me jerk le rahi hai clutch actuator error",
-      code: "P0900",
-      severity: "Drivetrain",
-      color: "#ec4899",
-      icon: "⚙️",
-    },
-  ];
+  useEffect(() => {
+    if (!currentVehicle?.user_vehicle_id) {
+      setLiveHealth(null);
+      return;
+    }
+    fetchVehicleHealth(currentVehicle.user_vehicle_id)
+      .then(setLiveHealth)
+      .catch(() => setLiveHealth(null));
+  }, [currentVehicle?.user_vehicle_id]);
 
-  const cityMarkets = [
-    { name: "Lahore", market: "Montgomery Road & Badami Bagh" },
-    { name: "Karachi", market: "Plaza, Tariq Road & Shershah Auto Market" },
-    { name: "Rawalpindi", market: "Sultan Ka Khoo & I-9 Islamabad" },
-    { name: "Faisalabad", market: "Samundri Road Auto Market" },
-    { name: "Peshawar", market: "Ring Road Auto Market" },
-  ];
+  function loadScenario(queryText, autoSubmit = true) {
+    setLocalTrigger({ text: queryText, seq: Date.now(), autoSubmit });
+  }
+
+  const healthGroups = liveHealth?.groups ? Object.values(liveHealth.groups) : [];
 
   return (
     <div className="website-container">
-      
-      {/* =========================================================================
-          SECTION 1: HERO & BRAND PROPOSITION
-          ========================================================================= */}
+      {/* Section 1: Workspace Header & Active Vehicle Control Ribbon */}
       <section className="website-hero">
         <div className="website-hero-badge">
-          <span>AI AUTOMOTIVE INTELLIGENCE</span>
-          <span>&bull;</span>
-          <span>ZERO HALLUCINATION RAG</span>
-          <span>&bull;</span>
-          <span>PAKISTANI MARKET BENCHMARKS</span>
+          <span className="svg-inline" style={{ width: "13px", height: "13px" }}>{Icon.shieldCheck}</span>
+          <span>Evidence-Grounded Automotive Copilot</span>
         </div>
 
         <h1 className="website-hero-title">
-          Intelligent Vehicle Diagnostics &amp; <span>Consumer Repair Protection</span>
+          Vehicle Diagnostics &amp; <span>Transparent Repair Verification</span>
         </h1>
 
         <p className="website-hero-desc">
-          Describe symptoms naturally in Roman Urdu, Urdu, or English, or upload an OBD-II scanner photo. 
-          Our RAG engine cross-references official OEM service manuals to verify exact chapters and page numbers, 
-          providing transparent repair price bands across Pakistani auto markets to prevent workshop fraud.
+          Describe warning lights, noises, or OBD-II codes in English, Urdu, or Roman Urdu. Answers are strictly filtered to your vehicle&apos;s manual and cited by page number.
         </p>
 
-        {/* Persistent Active Vehicle Ribbon */}
         <div className="active-vehicle-ribbon">
           <div className="active-vehicle-info">
-            <div className="active-vehicle-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M5 12l1.5-4.3A2 2 0 018.4 6.4h7.2a2 2 0 011.9 1.3L19 12M4 12h16v4.5a1 1 0 01-1 1H5a1 1 0 01-1-1V12z"/>
-                <circle cx="7.5" cy="14.8" r="1.1" fill="currentColor"/>
-                <circle cx="16.5" cy="14.8" r="1.1" fill="currentColor"/>
-              </svg>
-            </div>
+            <div className="active-vehicle-icon">{Icon.car}</div>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                <span className="badge-active-car">ACTIVE VEHICLE</span>
-                <span className="badge-manual-status">
-                  {currentVehicle ? (currentVehicle.has_manual ? "✓ Factory Service Manual Loaded" : "Standard Mode") : ""}
+                <span className="badge-active-car">
+                  {currentVehicle ? "ACTIVE VEHICLE" : "NO VEHICLE SELECTED"}
                 </span>
+                {currentVehicle && (
+                  <span className="badge-manual-status">
+                    {currentVehicle.has_manual ? "Factory Manual Grounded" : "Manual Pending Ingestion"}
+                  </span>
+                )}
               </div>
               <b className="active-vehicle-title">
-                {currentVehicle?.label || "Toyota Corolla Altis Grande 1.8L (2022)"}
+                {currentVehicle?.label || "Add a supported vehicle to begin scoped diagnostics"}
               </b>
             </div>
           </div>
@@ -149,13 +157,17 @@ export function UnifiedOwnerDashboard({
             <div className="meta-stat">
               <span className="meta-stat-label">ODOMETER</span>
               <b className="meta-stat-value">
-                {currentVehicle?.current_mileage ? `${currentVehicle.current_mileage.toLocaleString()} km` : "48,250 km"}
+                {currentVehicle?.current_mileage != null
+                  ? `${currentVehicle.current_mileage.toLocaleString()} km`
+                  : "Not recorded"}
               </b>
             </div>
 
             <div className="meta-stat">
               <span className="meta-stat-label">HEALTH INDEX</span>
-              <b className="meta-stat-value text-success">94% Optimal</b>
+              <b className={`meta-stat-value ${liveHealth ? "text-success" : ""}`}>
+                {liveHealth ? `${liveHealth.composite_score}% ${liveHealth.status}` : "—"}
+              </b>
             </div>
 
             {vehicles.length > 1 ? (
@@ -163,55 +175,58 @@ export function UnifiedOwnerDashboard({
                 value={activeId || ""}
                 onChange={(e) => onPickVehicle(e.target.value)}
                 className="active-vehicle-select"
+                aria-label="Select active vehicle"
               >
                 {vehicles.map((v) => (
                   <option key={v.user_vehicle_id} value={v.user_vehicle_id}>{v.label}</option>
                 ))}
               </select>
             ) : (
-              <button
-                type="button"
-                className="btn active-vehicle-btn"
-                onClick={() => go("#/cars")}
-              >
-                + Add Car
+              <button type="button" className="btn" onClick={() => go("#/cars")}>
+                {currentVehicle ? "Manage Garage" : "+ Add Car"}
               </button>
             )}
           </div>
         </div>
       </section>
 
-      {/* =========================================================================
-          SECTION 2: PRIMARY DIAGNOSTIC CONSOLE (THE CENTERPIECE)
-          ========================================================================= */}
+      {/* Section 2: Primary Multimodal Diagnostic Console */}
       <section className="website-section">
         <div className="website-console-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
             <div>
-              <h2 style={{ fontSize: "18px", fontWeight: "800", color: "var(--text-primary)", margin: 0 }}>
-                Multimodal Diagnostic Terminal
+              <h2 style={{ fontSize: "17px", fontWeight: "800", color: "var(--text-primary)", margin: 0 }}>
+                Diagnostic Console
               </h2>
               <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>
-                Type your vehicle symptom in plain English, Urdu, or Roman Urdu, or drag &amp; drop an OBD-II scanner photo
+                Ask in plain text or upload a handheld OBD-II scanner photo
               </span>
             </div>
 
-            <div style={{ display: "flex", gap: "8px" }}>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
               <button
                 type="button"
                 className="btn"
-                onClick={() => setDemoQuery("Toyota Corolla start nahi ho rahi aur check engine light blink kar rahi hai with missing issue")}
+                onClick={() => loadScenario("Toyota Corolla start nahi ho rahi aur check engine light blink kar rahi hai with missing issue")}
                 style={{ fontSize: "12px", padding: "6px 12px" }}
               >
-                Corolla Misfire Demo
+                Corolla Misfire Sample
               </button>
               <button
                 type="button"
                 className="btn"
-                onClick={() => setDemoQuery("P0420")}
+                onClick={() => loadScenario("P0301")}
                 style={{ fontSize: "12px", padding: "6px 12px" }}
               >
-                DTC P0420 Demo
+                DTC P0301 Sample
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => go("#/verify")}
+                style={{ fontSize: "12px", padding: "6px 12px" }}
+              >
+                Verify Workshop Quote
               </button>
             </div>
           </div>
@@ -219,418 +234,245 @@ export function UnifiedOwnerDashboard({
           <DiagnosticQuery
             userVehicleId={currentVehicle ? activeId : null}
             vehicleLabel={currentVehicle?.label}
-            initialQuery={demoQuery}
+            askTrigger={localTrigger}
             onRegisterVehicle={() => go("#/cars")}
             onOpenDamage={() => go("#/damage")}
           />
         </div>
       </section>
 
-      {/* =========================================================================
-          SECTION 3: HOW IT WORKS — THE 4-STAGE ARCHITECTURE
-          ========================================================================= */}
+      {/* Section 3: Common Mechanical Fault Scenarios */}
       <section className="website-section">
         <div className="website-section-header">
           <div>
             <h2 className="website-section-title">
-              <span>🔬</span> How AutoCare AI Works Under the Hood
+              <span className="svg-inline">{Icon.diagnostic}</span>
+              <span>Common Symptom Templates</span>
             </h2>
             <div className="website-section-subtitle">
-              A transparent, 4-stage pipeline that guarantees verifiable answers without AI hallucination
+              Select a frequent Pakistani driving symptom to load its query directly into the console
             </div>
           </div>
-          <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: "600" }}>
-            Enterprise Automotive AI Architecture
-          </span>
-        </div>
-
-        <div className="website-process-grid">
-          {[
-            {
-              step: "01",
-              title: "Vehicle Context Ingestion",
-              tag: "Taxonomy & Manual Grounding",
-              desc: "The pipeline locks onto your specific vehicle make, year, engine code (e.g. 2ZR-FE), and transmission. All queries are strictly scoped to the vehicle's official factory manual.",
-              color: "#3b82f6"
-            },
-            {
-              step: "02",
-              title: "Multilingual NLP Parsing",
-              tag: "Roman Urdu / Urdu / DTC OCR",
-              desc: "Colloquial Pakistani driver terminology (e.g. 'missing kar rahi hai', 'load le rahi hai') is translated into standard SAE J1979 fault codes through normalized tokenization.",
-              color: "#10b981"
-            },
-            {
-              step: "03",
-              title: "Manual-Grounded RAG Search",
-              tag: "Zero Hallucination Proof",
-              desc: "Dense semantic embeddings and BM25 lexical search query 17,390 vectors from factory manuals and certified mechanics. Every claim cites exact chapter and verified page numbers.",
-              color: "#f59e0b"
-            },
-            {
-              step: "04",
-              title: "Consumer Price Protection",
-              tag: "PKR Market Intelligence",
-              desc: "Compares Genuine OEM Dealership prices against verified local market spare parts and certified mechanic labor in Lahore, Karachi, and Islamabad to eliminate overcharging.",
-              color: "#ec4899"
-            },
-          ].map((item, idx) => (
-            <div key={idx} className="website-process-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{
-                  fontSize: "12px",
-                  fontWeight: "900",
-                  color: item.color,
-                  background: `${item.color}15`,
-                  padding: "2px 8px",
-                  borderRadius: "6px"
-                }}>
-                  STAGE {item.step}
-                </span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: "600" }}>
-                  {item.tag}
-                </span>
-              </div>
-              <h3 style={{ fontSize: "15px", fontWeight: "700", color: "var(--text-primary)", margin: "4px 0 0" }}>
-                {item.title}
-              </h3>
-              <p style={{ fontSize: "12.5px", color: "var(--text-secondary)", lineHeight: 1.5, margin: 0 }}>
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* =========================================================================
-          SECTION 4: COMMON MECHANICAL FAULT SCENARIOS (INTERACTIVE CARDS)
-          ========================================================================= */}
-      <section className="website-section">
-        <div className="website-section-header">
-          <div>
-            <h2 className="website-section-title">
-              <span>🚗</span> Common Mechanical Symptoms &amp; Faults
-            </h2>
-            <div className="website-section-subtitle">
-              Click any scenario to automatically load its diagnostic trace, verified manual chapter, and repair estimate
-            </div>
-          </div>
-          <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            Corpus: 10,784 Verified Pakistani Repair Cases
-          </span>
+          <button type="button" className="btn" onClick={() => go("#/damage")} style={{ fontSize: "12.5px" }}>
+            <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.camera}</span>
+            <span>Open Collision Damage Check</span>
+          </button>
         </div>
 
         <div className="website-scenario-grid">
-          {diagnosticScenarios.map((sc, idx) => (
-            <div
-              key={idx}
+          {DIAGNOSTIC_SCENARIOS.map((sc) => (
+            <button
+              key={sc.code}
+              type="button"
               className="website-scenario-card"
-              onClick={() => {
-                setDemoQuery(sc.query);
-                window.scrollTo({ top: 380, behavior: "smooth" });
-              }}
+              onClick={() => loadScenario(sc.query)}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <span style={{ fontSize: "20px" }}>{sc.icon}</span>
-                <span style={{
-                  fontSize: "10px",
-                  fontWeight: "700",
-                  color: sc.color,
-                  background: `${sc.color}15`,
-                  border: `1px solid ${sc.color}35`,
-                  padding: "1px 6px",
-                  borderRadius: "4px"
-                }}>
-                  {sc.severity}
-                </span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                <div className="dispatch-icon-box" style={{ width: "32px", height: "32px" }}>{sc.icon}</div>
+                <span className={`pill ${sc.pillClass}`}>{sc.severity}</span>
               </div>
 
               <div>
                 <b style={{ fontSize: "14px", color: "var(--text-primary)", display: "block" }}>{sc.title}</b>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block", marginTop: "1px" }}>{sc.subtitle}</span>
+                <span style={{ fontSize: "11.5px", color: "var(--text-muted)", display: "block", marginTop: "2px" }}>
+                  {sc.subtitle}
+                </span>
               </div>
 
               <div style={{
                 background: "var(--surface-2)",
-                padding: "6px 8px",
-                borderRadius: "6px",
-                fontSize: "11.5px",
+                border: "1px solid var(--border)",
+                padding: "7px 10px",
+                borderRadius: "8px",
+                fontSize: "12px",
                 color: "var(--text-secondary)",
-                fontFamily: "inherit"
+                width: "100%",
               }}>
-                <span style={{ color: sc.color, fontWeight: "700" }}>[{sc.code}]</span> {sc.urdu}
+                <code style={{ marginRight: "6px" }}>{sc.code}</code>
+                <span lang="ur" dir="rtl">{sc.urdu}</span>
               </div>
 
-              <span style={{ fontSize: "11px", color: "var(--primary)", fontWeight: "600", marginTop: "auto" }}>
-                Run Diagnostic Trace &rarr;
+              <span style={{ fontSize: "12px", color: "var(--primary)", fontWeight: "600", marginTop: "auto" }}>
+                Load into Console &rarr;
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </section>
 
-      {/* =========================================================================
-          SECTION 5: REGIONAL FAIR REPAIR PRICE ESTIMATOR & CONSUMER PROTECTION
-          ========================================================================= */}
+      {/* Section 4: Market Benchmark & Live Vehicle Subsystem Health */}
       <section className="website-section">
         <div className="website-section-header">
           <div>
             <h2 className="website-section-title">
-              <span>💰</span> Fair Repair Cost Benchmark ({activeCity} Auto Markets)
+              <span className="svg-inline">{Icon.tag}</span>
+              <span>PKR Repair Benchmarks ({activeCity})</span>
             </h2>
             <div className="website-section-subtitle">
-              Transparent price bands for genuine OEM dealership parts vs. trusted local market spare parts &amp; certified labor
+              Reference pricing across genuine OEM dealerships vs local aftermarket parts and workshop labor
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>Select City:</span>
+          <div className="inline-select">
+            <label htmlFor="dash-city-select">Market City</label>
             <select
+              id="dash-city-select"
               value={activeCity}
               onChange={(e) => setActiveCity(e.target.value)}
-              style={{
-                background: "var(--surface-1)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border)",
-                padding: "6px 12px",
-                borderRadius: "8px",
-                fontSize: "12.5px"
-              }}
             >
-              {cityMarkets.map((c) => (
+              {CITY_MARKETS.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.market})</option>
               ))}
             </select>
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "24px" }}>
-          {/* Pricing Table Card */}
-          <div style={{
-            background: "var(--surface-1)",
-            border: "1px solid var(--border)",
-            borderRadius: "16px",
-            overflow: "hidden"
-          }}>
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "1.4fr 1fr 1fr 0.9fr",
-              padding: "12px 16px",
-              background: "var(--surface-2)",
-              borderBottom: "1px solid var(--border)",
-              color: "var(--text-secondary)",
-              fontSize: "11.5px",
-              fontWeight: "800",
-              textTransform: "uppercase",
-              letterSpacing: "0.04em"
-            }}>
-              <span>Spare Part / Assembly</span>
-              <span>OEM 3S Dealership</span>
-              <span>Local Auto Market</span>
-              <span>Labor Benchmark</span>
+        <div className="grid-split-wide">
+          <div className="panel flush">
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Part / Service</th>
+                    <th>OEM 3S Band</th>
+                    <th>Aftermarket</th>
+                    <th>Labour</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quickQuotes.map((q, idx) => (
+                    <tr key={idx}>
+                      <td>
+                        <b>{q.part_name}</b>
+                        <small className="block muted">{q.category}</small>
+                      </td>
+                      <td className="mono text-primary-accent">{q.oem_price_range_pkr}</td>
+                      <td className="mono text-success">{q.aftermarket_price_range_pkr}</td>
+                      <td className="mono muted">{q.estimated_labour_pkr || q.labor_estimate_pkr}</td>
+                    </tr>
+                  ))}
+                  {quickQuotes.length === 0 && (
+                    <tr>
+                      <td colSpan="4" className="muted">Loading verified price catalog...</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
 
-            {quickQuotes.map((q, idx) => (
-              <div key={idx} style={{
-                display: "grid",
-                gridTemplateColumns: "1.4fr 1fr 1fr 0.9fr",
-                padding: "12px 16px",
-                borderBottom: idx < quickQuotes.length - 1 ? "1px solid var(--border)" : "none",
-                alignItems: "center",
-                fontSize: "13px"
-              }}>
-                <div>
-                  <b style={{ color: "var(--text-primary)", display: "block" }}>{q.part_name}</b>
-                  <small style={{ color: "var(--text-muted)", fontSize: "11px" }}>Est. Workshop Time: 1–2 Hours</small>
-                </div>
-                <span style={{ color: "var(--primary)", fontWeight: "700" }}>{q.oem_price_range_pkr}</span>
-                <span style={{ color: "var(--success)", fontWeight: "700" }}>{q.aftermarket_price_range_pkr}</span>
-                <span style={{ color: "var(--text-muted)", fontWeight: "600" }}>{q.labor_estimate_pkr}</span>
-              </div>
-            ))}
-
             <div style={{
-              background: "rgba(37, 99, 235, 0.06)",
+              background: "var(--primary-dim)",
               borderTop: "1px solid var(--border)",
-              padding: "14px 18px",
+              padding: "13px 16px",
               fontSize: "12.5px",
               color: "var(--text-secondary)",
               display: "flex",
               gap: "10px",
-              alignItems: "flex-start"
+              alignItems: "flex-start",
             }}>
-              <span style={{ fontSize: "18px" }}>🛡️</span>
+              <span className="svg-inline" style={{ color: "var(--primary)", marginTop: "2px" }}>{Icon.shieldCheck}</span>
               <div>
-                <b style={{ color: "var(--text-primary)" }}>Consumer Protection Notice for {activeCity}:</b>
-                {" "}In markets like Montgomery Road (Lahore) or Plaza (Karachi), unscrupulous workshops frequently misquote Chinese aftermarket parts as genuine Japanese Kabli. Always cross-check the verified part numbers and price bands shown here before approving any job.
+                <b style={{ color: "var(--text-primary)" }}>Market Consumer Notice ({activeCity}):</b>{" "}
+                Cross-verify OEM part numbers and tamper seals before authorizing replacements in local markets.{" "}
+                <button type="button" className="link" onClick={() => go("#/pricing")}>Open Exact Bill Calculator &rarr;</button>
               </div>
             </div>
           </div>
 
-          {/* Subsystem Health Card */}
-          <div style={{
-            background: "var(--surface-1)",
-            border: "1px solid var(--border)",
-            borderRadius: "16px",
-            padding: "22px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between"
-          }}>
+          <div className="panel" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "14px" }}>
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", gap: "8px" }}>
                 <div>
-                  <h3 style={{ fontSize: "16px", fontWeight: "800", color: "var(--text-primary)", margin: 0 }}>
-                    Vehicle Health Radar
+                  <h3 style={{ fontSize: "15.5px", fontWeight: "700", color: "var(--text-primary)", margin: 0 }}>
+                    Subsystem Health Status
                   </h3>
-                  <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    Real-time status for {currentVehicle?.label?.split(" ")[1] || "Corolla"}
+                  <span className="small muted">
+                    {currentVehicle ? currentVehicle.label : "No active vehicle selected"}
                   </span>
                 </div>
-                <span style={{
-                  background: "var(--success-dim)",
-                  color: "var(--success)",
-                  fontSize: "12px",
-                  fontWeight: "800",
-                  padding: "3px 10px",
-                  borderRadius: "9999px"
-                }}>
-                  94% Overall Health
-                </span>
+                {liveHealth && (
+                  <span className="pill pill-ok mono">{liveHealth.composite_score}%</span>
+                )}
               </div>
 
-              <div style={{ display: "grid", gap: "10px" }}>
-                {[
-                  { name: "Engine & Ignition Circuit", score: "96%", status: "Optimal", color: "var(--success)" },
-                  { name: "Transmission & Drivetrain", score: "92%", status: "Fluid Normal", color: "var(--success)" },
-                  { name: "Cooling Circuit & Thermostat", score: "78%", status: "Flush in 1,500 km", color: "var(--warning)" },
-                  { name: "Brake Hydraulics & ABS", score: "88%", status: "4.5mm remaining", color: "var(--success)" },
-                  { name: "AC Compressor & Climate", score: "94%", status: "Operating Optimal", color: "var(--success)" },
-                ].map((sub, i) => (
-                  <div key={i} style={{
-                    padding: "10px 14px",
-                    borderRadius: "10px",
-                    background: "var(--surface-2)",
-                    border: "1px solid var(--border)",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center"
-                  }}>
-                    <div>
-                      <b style={{ fontSize: "13px", color: "var(--text-primary)", display: "block" }}>{sub.name}</b>
-                      <small style={{ color: "var(--text-muted)", fontSize: "11px" }}>{sub.status}</small>
+              {healthGroups.length > 0 ? (
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {healthGroups.slice(0, 5).map((g) => (
+                    <div
+                      key={g.group}
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: "10px",
+                        background: "var(--surface-2)",
+                        border: "1px solid var(--border)",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <b style={{ fontSize: "13px", color: "var(--text-primary)", display: "block", textTransform: "capitalize" }}>
+                          {g.group}
+                        </b>
+                        <small className="muted" style={{ fontSize: "11px" }}>{g.recommendation}</small>
+                      </div>
+                      <b className={`mono ${g.score >= 75 ? "text-success" : ""}`} style={{ fontSize: "13.5px", color: g.score < 75 ? "var(--warning)" : undefined }}>
+                        {g.score}%
+                      </b>
                     </div>
-                    <b style={{ fontSize: "14px", color: sub.color }}>{sub.score}</b>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty" style={{ padding: "18px" }}>
+                  <b>Health Radar Pending</b>
+                  <p className="small">Register or select a car to calculate component wear scores from odometer and fault history.</p>
+                </div>
+              )}
             </div>
 
-            <div style={{
-              borderTop: "1px solid var(--border)",
-              paddingTop: "16px",
-              marginTop: "16px",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center"
-            }}>
-              <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                Need full physical workshop inspection?
-              </span>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => go("#/pricing")}
-                style={{ fontSize: "12px", padding: "6px 14px" }}
-              >
-                Find Partner Workshops
+            <div style={{ borderTop: "1px solid var(--border)", paddingTop: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+              <span className="small muted">Full 6-group forecast</span>
+              <button type="button" className="btn primary" onClick={() => go("#/health")} style={{ fontSize: "12px", padding: "6px 12px" }}>
+                Health &amp; Schedule &rarr;
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* =========================================================================
-          SECTION 6: LIVE FAULT-TO-SPECIALIST DISPATCH & ROUTING
-          ========================================================================= */}
+      {/* Section 5: Workshop Dispatch */}
       <section className="website-section">
         <LiveMechanicDispatch
-          dtcCode="P0217"
+          dtcCode={null}
           symptomQuery="engine overheating radiator cooling problem"
           initialCity={activeCity}
-          vehicleMake={currentVehicle?.make || "Toyota"}
+          vehicleMake={currentVehicle?.manufacturer || "Toyota"}
         />
       </section>
 
-      {/* =========================================================================
-          SECTION 7: WEBSITE FOOTER & ACADEMIC SHOWCASE
-          ========================================================================= */}
+      {/* Streamlined Workspace Footer */}
       <footer style={{
         borderTop: "1px solid var(--border)",
-        paddingTop: "32px",
+        paddingTop: "20px",
         display: "flex",
-        flexDirection: "column",
-        gap: "20px"
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "12px",
+        fontSize: "12px",
+        color: "var(--text-muted)",
       }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: "24px"
-        }}>
-          <div style={{ maxWidth: "420px" }}>
-            <b style={{ fontSize: "16px", color: "var(--text-primary)", display: "block" }}>AutoCare AI</b>
-            <p style={{ fontSize: "12.5px", color: "var(--text-muted)", lineHeight: 1.6, margin: "6px 0 0" }}>
-              Enterprise Automotive Intelligence and Decision-Support Platform. 
-              Engineered to eliminate hallucination in consumer vehicle repair through factory OEM manual grounding and localized Pakistani spare parts price benchmarking.
-            </p>
-          </div>
-
-          <div>
-            <b style={{ fontSize: "13px", color: "var(--text-primary)", display: "block", marginBottom: "8px" }}>Platform Capabilities:</b>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary)", display: "grid", gap: "4px" }}>
-              <span>&bull; Evidence-Grounded Multi-Modal RAG</span>
-              <span>&bull; High-Velocity CAN-bus Telemetry Lakehouse</span>
-              <span>&bull; Intelligent Fault-to-Specialist Dispatch</span>
-              <span>&bull; Real-time PKR Fair Repair Price Intelligence</span>
-            </div>
-          </div>
-
-          <div>
-            <b style={{ fontSize: "13px", color: "var(--text-primary)", display: "block", marginBottom: "8px" }}>Emergency Roadside Assistance:</b>
-            <div style={{ fontSize: "12px", color: "var(--text-muted)", display: "grid", gap: "6px" }}>
-              <a href="tel:1122" style={{ color: "#ef4444", textDecoration: "none", fontWeight: "700" }}>
-                🚨 Highway &amp; Motorway Rescue: 1122
-              </a>
-              <span>Toyota 3S Emergency: 0800-TOYOTA</span>
-              <span>Honda Customer Assistance: 0800-HONDA</span>
-              <span>Suzuki Care Helpline: 0800-SUZUKI</span>
-            </div>
-          </div>
-        </div>
-
-        <div style={{
-          borderTop: "1px solid var(--border)",
-          paddingTop: "16px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "12px",
-          fontSize: "12px",
-          color: "var(--text-muted)"
-        }}>
-          <span>&copy; 2026 AutoCare AI Systems. All rights reserved. Enterprise Automotive Platform.</span>
-          <div style={{ display: "flex", gap: "16px" }}>
-            <a href="#/dashboard" style={{ color: "var(--text-muted)", textDecoration: "none" }}>Diagnostic Console</a>
-            <a href="#/pricing" style={{ color: "var(--text-muted)", textDecoration: "none" }}>PKR Price Guide</a>
-            <a href="#/cars" style={{ color: "var(--text-muted)", textDecoration: "none" }}>My Garage</a>
-            <a href="#/settings" style={{ color: "var(--text-muted)", textDecoration: "none" }}>System Settings</a>
-          </div>
+        <span>AutoCare AI &bull; Evidence-Grounded Diagnostics &amp; Pakistani Repair Benchmarks</span>
+        <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+          <a href="tel:1122" style={{ color: "var(--danger)", textDecoration: "none", fontWeight: "700" }}>
+            Motorway Emergency: 1122
+          </a>
+          <a href="#/verify" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>Repair Verifier</a>
+          <a href="#/pricing" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>PKR Price Guide</a>
+          <a href="#/cars" style={{ color: "var(--text-secondary)", textDecoration: "none" }}>My Garage</a>
         </div>
       </footer>
-
     </div>
   );
 }

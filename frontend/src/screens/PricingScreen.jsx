@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { get, post } from "../api/client";
+import { Icon } from "../components/Icons";
 
 export function PricingScreen() {
   const [activeTab, setActiveTab] = useState("estimator"); // "estimator" | "catalog"
 
-  // Estimator Form State
   const [estimateQuery, setEstimateQuery] = useState("Front brake pads set");
   const [estimateVehicle, setEstimateVehicle] = useState("Toyota Corolla");
   const [estimateCity, setEstimateCity] = useState("Lahore");
@@ -13,33 +13,11 @@ export function PricingScreen() {
   const [estimateLoading, setEstimateLoading] = useState(false);
   const [estimateError, setEstimateError] = useState(null);
 
-  // Catalog State
   const [modelFilter, setModelFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [catalogSearch, setCatalogSearch] = useState("");
   const [catalogParts, setCatalogParts] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
-
-  // Fetch initial estimate
-  useEffect(() => {
-    runEstimate();
-  }, [estimateVehicle, estimateCity, estimateTier]);
-
-  // Fetch catalog parts when catalog tab active
-  useEffect(() => {
-    if (activeTab === "catalog") {
-      setCatalogLoading(true);
-      const params = new URLSearchParams();
-      if (modelFilter !== "all") params.append("model", modelFilter);
-      if (categoryFilter !== "all") params.append("category", categoryFilter);
-      if (catalogSearch.trim()) params.append("search", catalogSearch.trim());
-
-      get(`/api/v1/pricing/catalog?${params.toString()}`)
-        .then((data) => setCatalogParts(data || []))
-        .catch((err) => console.error("Error loading catalog:", err))
-        .finally(() => setCatalogLoading(false));
-    }
-  }, [activeTab, modelFilter, categoryFilter, catalogSearch]);
 
   async function runEstimate(queryToUse) {
     const q = queryToUse || estimateQuery;
@@ -51,7 +29,7 @@ export function PricingScreen() {
         query: q,
         vehicle_model: estimateVehicle,
         quality_tier: estimateTier,
-        city: estimateCity
+        city: estimateCity,
       });
       setEstimateResult(res);
     } catch (err) {
@@ -60,6 +38,25 @@ export function PricingScreen() {
       setEstimateLoading(false);
     }
   }
+
+  useEffect(() => {
+    runEstimate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estimateVehicle, estimateCity, estimateTier]);
+
+  useEffect(() => {
+    if (activeTab !== "catalog") return;
+    setCatalogLoading(true);
+    const params = new URLSearchParams();
+    if (modelFilter !== "all") params.append("model", modelFilter);
+    if (categoryFilter !== "all") params.append("category", categoryFilter);
+    if (catalogSearch.trim()) params.append("search", catalogSearch.trim());
+
+    get(`/api/v1/pricing/catalog?${params.toString()}`)
+      .then((data) => setCatalogParts(data || []))
+      .catch(() => {})
+      .finally(() => setCatalogLoading(false));
+  }, [activeTab, modelFilter, categoryFilter, catalogSearch]);
 
   function handleQuickEstimate(queryText, vehicle) {
     setEstimateQuery(queryText);
@@ -70,128 +67,61 @@ export function PricingScreen() {
   function downloadDataset(format) {
     if (catalogParts.length === 0) return;
     let dataStr = "";
-    let mimeType = "";
     let filename = "";
-
     if (format === "json") {
       dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(catalogParts, null, 2));
-      mimeType = "application/json";
       filename = "pakistan_automotive_parts_catalog.json";
     } else {
-      // CSV format
       const headers = Object.keys(catalogParts[0]).join(",");
-      const rows = catalogParts.map(p => Object.values(p).map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+      const rows = catalogParts.map((p) => Object.values(p).map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
       dataStr = "data:text/csv;charset=utf-8," + encodeURIComponent([headers, ...rows].join("\n"));
-      mimeType = "text/csv";
       filename = "pakistan_automotive_parts_catalog.csv";
     }
-
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", filename);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
+    const a = document.createElement("a");
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", filename);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   return (
-    <div className="website-container" style={{ gap: "32px" }}>
-      {/* Top Header Banner */}
-      <div className="website-section-header">
+    <div className="page">
+      <div className="page-head">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "24px" }}>🏷️</span>
-            <h2 className="website-section-title" style={{ margin: 0 }}>
-              Pakistani Automotive Parts &amp; Exact Repair Price Engine
-            </h2>
-          </div>
-          <div className="website-section-subtitle">
-            Grounded in local verified catalog data across Bilal Gunj, Montgomery Road, Plaza Karachi &amp; Rawalpindi markets.
-          </div>
+          <h1>Pakistan Parts &amp; Repair Price Engine</h1>
+          <p>
+            Itemized PKR quotations calibrated across Bilal Gunj, Montgomery Road, Plaza Karachi, and Rawalpindi auto markets.
+          </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div style={{
-          display: "flex",
-          background: "var(--surface-2)",
-          padding: "4px",
-          borderRadius: "10px",
-          border: "1px solid var(--border)",
-          gap: "4px"
-        }}>
+        <div className="auth-mode-segmented" style={{ width: "auto", minWidth: "320px" }}>
           <button
             type="button"
+            className={`segmented-tab ${activeTab === "estimator" ? "is-active" : ""}`}
             onClick={() => setActiveTab("estimator")}
-            style={{
-              padding: "7px 16px",
-              borderRadius: "7px",
-              border: "none",
-              fontSize: "12.5px",
-              fontWeight: activeTab === "estimator" ? "700" : "500",
-              background: activeTab === "estimator" ? "var(--surface-1)" : "transparent",
-              color: activeTab === "estimator" ? "var(--primary)" : "var(--text-secondary)",
-              cursor: "pointer",
-              boxShadow: activeTab === "estimator" ? "var(--shadow-sm)" : "none"
-            }}
+            style={{ padding: "8px 14px" }}
           >
-            🧮 Smart Cost Estimator &amp; Explanation
+            Cost Estimator
           </button>
           <button
             type="button"
+            className={`segmented-tab ${activeTab === "catalog" ? "is-active" : ""}`}
             onClick={() => setActiveTab("catalog")}
-            style={{
-              padding: "7px 16px",
-              borderRadius: "7px",
-              border: "none",
-              fontSize: "12.5px",
-              fontWeight: activeTab === "catalog" ? "700" : "500",
-              background: activeTab === "catalog" ? "var(--surface-1)" : "transparent",
-              color: activeTab === "catalog" ? "var(--primary)" : "var(--text-secondary)",
-              cursor: "pointer",
-              boxShadow: activeTab === "catalog" ? "var(--shadow-sm)" : "none"
-            }}
+            style={{ padding: "8px 14px" }}
           >
-            📚 Full Parts Dataset &amp; Catalog
+            Parts Dataset Catalog
           </button>
         </div>
       </div>
 
-      {/* =========================================================================
-          TAB 1: SMART REPAIR COST ESTIMATOR (EXACT PRICE & EXPLANATION)
-          ========================================================================= */}
       {activeTab === "estimator" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-          {/* Estimator Form Controls */}
-          <div style={{
-            background: "var(--surface-1)",
-            border: "1px solid var(--border)",
-            borderRadius: "16px",
-            padding: "24px",
-            boxShadow: "var(--shadow-sm)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "18px"
-          }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-              {/* Vehicle Selector */}
-              <div>
-                <label style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-secondary)", display: "block", marginBottom: "6px" }}>
-                  1. SELECT VEHICLE PLATFORM:
-                </label>
-                <select
-                  value={estimateVehicle}
-                  onChange={(e) => setEstimateVehicle(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "10px 12px",
-                    borderRadius: "8px",
-                    background: "var(--surface-2)",
-                    border: "1px solid var(--border)",
-                    color: "var(--text-primary)",
-                    fontSize: "13.5px",
-                    outline: "none"
-                  }}
-                >
+        <div style={{ display: "grid", gap: "20px" }}>
+          <div className="panel form">
+            <div className="form-row">
+              <div className="field">
+                <label className="field-label" htmlFor="est-vehicle">1. Vehicle Platform</label>
+                <select id="est-vehicle" value={estimateVehicle} onChange={(e) => setEstimateVehicle(e.target.value)}>
                   <option value="Toyota Corolla">Toyota Corolla (Altis 1.6/1.8 / GLi)</option>
                   <option value="Honda Civic">Honda Civic (10th Gen Turbo / 1.8L)</option>
                   <option value="Suzuki Swift">Suzuki Swift (1.2L DualJet / 1.3L)</option>
@@ -201,96 +131,51 @@ export function PricingScreen() {
                 </select>
               </div>
 
-              {/* City Selector */}
-              <div>
-                <label style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-secondary)", display: "block", marginBottom: "6px" }}>
-                  2. MARKET REGION (CITY):
-                </label>
-                <select
-                  value={estimateCity}
-                  onChange={(e) => setEstimateCity(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "10px 12px",
-                    borderRadius: "8px",
-                    background: "var(--surface-2)",
-                    border: "1px solid var(--border)",
-                    color: "var(--text-primary)",
-                    fontSize: "13.5px",
-                    outline: "none"
-                  }}
-                >
-                  <option value="Lahore">Lahore (Bilal Gunj / Montgomery Rd Hub)</option>
-                  <option value="Karachi">Karachi (Plaza Market / Shershah Port Hub)</option>
-                  <option value="Islamabad">Islamabad (Sector I-9 / G-10 Industrial)</option>
-                  <option value="Rawalpindi">Rawalpindi (Sultan Ka Khoo Hub)</option>
+              <div className="field">
+                <label className="field-label" htmlFor="est-city">2. Market Region (City)</label>
+                <select id="est-city" value={estimateCity} onChange={(e) => setEstimateCity(e.target.value)}>
+                  <option value="Lahore">Lahore (Bilal Gunj / Montgomery Rd)</option>
+                  <option value="Karachi">Karachi (Plaza / Shershah Hub)</option>
+                  <option value="Islamabad">Islamabad (Sector I-9 / G-10)</option>
+                  <option value="Rawalpindi">Rawalpindi (Sultan Ka Khoo)</option>
                 </select>
               </div>
 
-              {/* Quality Tier Selector */}
-              <div>
-                <label style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-secondary)", display: "block", marginBottom: "6px" }}>
-                  3. COMPONENT QUALITY TIER:
-                </label>
-                <select
-                  value={estimateTier}
-                  onChange={(e) => setEstimateTier(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "10px 12px",
-                    borderRadius: "8px",
-                    background: "var(--surface-2)",
-                    border: "1px solid var(--border)",
-                    color: "var(--text-primary)",
-                    fontSize: "13.5px",
-                    outline: "none"
-                  }}
-                >
-                  <option value="genuine_oem">🌟 Factory Genuine OEM (Advics/Denso/Aisin)</option>
-                  <option value="aftermarket">🛡️ Quality Aftermarket (MK/555/GMB Japan)</option>
-                  <option value="kabli_refurbished">♻️ Tested Japanese Kabli (Salvage)</option>
+              <div className="field">
+                <label className="field-label" htmlFor="est-tier">3. Part Quality Tier</label>
+                <select id="est-tier" value={estimateTier} onChange={(e) => setEstimateTier(e.target.value)}>
+                  <option value="genuine_oem">Factory Genuine OEM (Advics / Denso / Aisin)</option>
+                  <option value="aftermarket">Quality Aftermarket (MK / 555 / GMB Japan)</option>
+                  <option value="kabli_refurbished">Tested Japanese Kabli (Salvage)</option>
                 </select>
               </div>
             </div>
 
-            {/* Query Input & Search */}
-            <div>
-              <label style={{ fontSize: "12px", fontWeight: "700", color: "var(--text-secondary)", display: "block", marginBottom: "6px" }}>
-                4. SPECIFY REPAIR ITEM, SYMPTOM OR PART:
-              </label>
-              <div style={{ display: "flex", gap: "10px" }}>
+            <div className="field">
+              <label className="field-label" htmlFor="est-query">4. Repair Item, Symptom, or OEM Part</label>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                 <input
+                  id="est-query"
                   type="text"
-                  placeholder="e.g. Brake pads set, water pump leak, ignition coil misfire, CVT fluid change..."
+                  placeholder="e.g. Brake pads set, water pump leak, ignition coil misfire..."
                   value={estimateQuery}
                   onChange={(e) => setEstimateQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && runEstimate()}
-                  style={{
-                    flex: 1,
-                    padding: "11px 16px",
-                    borderRadius: "9px",
-                    background: "var(--surface-2)",
-                    border: "1px solid var(--border)",
-                    color: "var(--text-primary)",
-                    fontSize: "14px",
-                    outline: "none"
-                  }}
+                  style={{ flex: "1 1 240px" }}
                 />
                 <button
                   type="button"
                   className="btn primary"
                   onClick={() => runEstimate()}
                   disabled={estimateLoading}
-                  style={{ padding: "0 22px", fontWeight: "700", fontSize: "13.5px" }}
                 >
                   {estimateLoading ? "Calculating..." : "Calculate Exact Price"}
                 </button>
               </div>
             </div>
 
-            {/* Quick Component Preset Pills */}
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", paddingTop: "4px" }}>
-              <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)" }}>POPULAR:</span>
+            <div className="suggestions">
+              <span>Popular Items</span>
               {[
                 { label: "Brake Pads", query: "Front ceramic brake pads", vehicle: "Toyota Corolla" },
                 { label: "Water Pump", query: "Engine water pump assembly", vehicle: "Toyota Corolla" },
@@ -299,216 +184,120 @@ export function PricingScreen() {
                 { label: "Ignition Coil", query: "Direct ignition coil", vehicle: "Toyota Corolla" },
                 { label: "Fan Motor", query: "Radiator cooling fan motor", vehicle: "Suzuki Alto / Cultus" },
                 { label: "Control Arm", query: "Front lower control arm", vehicle: "Honda City" },
-              ].map((p, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleQuickEstimate(p.query, p.vehicle)}
-                  style={{
-                    padding: "3px 10px",
-                    borderRadius: "20px",
-                    background: "var(--surface-2)",
-                    border: "1px solid var(--border)",
-                    color: "var(--text-secondary)",
-                    fontSize: "11px",
-                    fontWeight: "600",
-                    cursor: "pointer"
-                  }}
-                >
+              ].map((p) => (
+                <button key={p.label} type="button" onClick={() => handleQuickEstimate(p.query, p.vehicle)}>
                   {p.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Results: Exact Price & Explanation Card */}
-          {estimateError && (
-            <div style={{ padding: "16px", borderRadius: "10px", background: "var(--danger-dim)", color: "var(--danger)", border: "1px solid var(--danger-border)" }}>
-              {estimateError}
-            </div>
-          )}
+          {estimateError && <div className="alert alert-warn">{estimateError}</div>}
 
           {estimateResult && !estimateError && (
-            <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: "20px" }}>
-              {/* Left Column: Itemized Line-by-Line Bill */}
-              <div style={{
-                background: "var(--surface-1)",
-                border: "1px solid var(--border)",
-                borderRadius: "16px",
-                padding: "24px",
-                boxShadow: "var(--shadow-md)",
-                display: "flex",
-                flexDirection: "column",
-                gap: "18px"
-              }}>
+            <div className="pricing-bill-grid">
+              <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
                 <div>
-                  <span style={{
-                    fontSize: "11px",
-                    fontWeight: "800",
-                    color: "var(--primary)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                    background: "var(--primary-dim)",
-                    padding: "3px 8px",
-                    borderRadius: "6px"
-                  }}>
-                    ITEMIZED REPAIR QUOTATION
-                  </span>
-                  <h3 style={{ margin: "8px 0 2px", fontSize: "18px", fontWeight: "800", color: "var(--text-primary)" }}>
+                  <span className="pill badge-accent">ITEMIZED REPAIR QUOTATION</span>
+                  <h3 style={{ margin: "10px 0 4px", fontSize: "18px", fontWeight: "800" }}>
                     {estimateResult.matched_part?.part_name}
                   </h3>
-                  <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    OEM Part No: <b>{estimateResult.matched_part?.part_number_oem}</b> &bull; Subsystem: <b>{estimateResult.matched_part?.subsystem?.toUpperCase()}</b>
+                  <span className="small muted">
+                    OEM Part No: <code>{estimateResult.matched_part?.part_number_oem}</code> &bull; Subsystem: <b>{estimateResult.matched_part?.subsystem?.toUpperCase()}</b>
                   </span>
                 </div>
 
-                {/* Hero Total Price Highlight */}
                 <div style={{
-                  background: "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(16, 185, 129, 0.08) 100%)",
+                  background: "linear-gradient(135deg, var(--primary-dim), var(--success-dim))",
                   border: "1px solid var(--primary-border)",
                   borderRadius: "12px",
-                  padding: "18px 20px",
+                  padding: "16px 18px",
                   display: "flex",
                   justifyContent: "space-between",
-                  alignItems: "center"
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "10px",
                 }}>
                   <div>
-                    <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)", display: "block" }}>
-                      EXACT ESTIMATED PAYABLE BILL:
-                    </span>
-                    <b style={{ fontSize: "28px", color: "var(--text-primary)", fontWeight: "900", letterSpacing: "-0.02em" }}>
+                    <span className="eyebrow" style={{ marginBottom: "2px" }}>Estimated Payable Bill</span>
+                    <b className="mono" style={{ fontSize: "26px", fontWeight: "800", color: "var(--text-primary)" }}>
                       Rs. {estimateResult.pricing_breakdown?.exact_total_pkr?.toLocaleString()}
                     </b>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <span style={{ fontSize: "11px", color: "var(--text-muted)", display: "block" }}>MARKET BAND:</span>
-                    <b style={{ fontSize: "13px", color: "var(--primary)" }}>
+                    <span className="eyebrow" style={{ marginBottom: "2px" }}>Market Range</span>
+                    <b className="mono text-primary-accent" style={{ fontSize: "13px" }}>
                       {estimateResult.pricing_breakdown?.total_range_pkr}
                     </b>
                   </div>
                 </div>
 
-                {/* Line Item Breakdown Table */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "13.5px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+                <ul className="kv" style={{ marginTop: 0 }}>
+                  <li>
                     <div>
-                      <b style={{ color: "var(--text-primary)" }}>1. Component Cost:</b>
-                      <small style={{ display: "block", color: "var(--text-muted)", fontSize: "11px" }}>
-                        {estimateResult.matched_part?.tier_name}
+                      <b>1. Component Cost</b>
+                      <small className="block muted">{estimateResult.matched_part?.tier_name}</small>
+                    </div>
+                    <b className="mono">Rs. {estimateResult.pricing_breakdown?.part_price_exact_pkr?.toLocaleString()}</b>
+                  </li>
+                  <li>
+                    <div>
+                      <b>2. Certified Workshop Labour</b>
+                      <small className="block muted">
+                        {estimateResult.pricing_breakdown?.labor_hours} Hours ({estimateResult.location?.city} Rate)
                       </small>
                     </div>
-                    <b style={{ color: "var(--text-primary)" }}>
-                      Rs. {estimateResult.pricing_breakdown?.part_price_exact_pkr?.toLocaleString()}
-                    </b>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+                    <b className="mono">Rs. {estimateResult.pricing_breakdown?.labor_cost_pkr?.toLocaleString()}</b>
+                  </li>
+                  <li>
                     <div>
-                      <b style={{ color: "var(--text-primary)" }}>2. Certified Workshop Labour:</b>
-                      <small style={{ display: "block", color: "var(--text-muted)", fontSize: "11px" }}>
-                        Standard Work: {estimateResult.pricing_breakdown?.labor_hours} Hours ({estimateResult.location?.city} Rate)
-                      </small>
+                      <b>3. Consumables &amp; Lathe Tooling</b>
+                      <small className="block muted">Cleaners, seals, fluids, or disc facing</small>
                     </div>
-                    <b style={{ color: "var(--text-primary)" }}>
-                      Rs. {estimateResult.pricing_breakdown?.labor_cost_pkr?.toLocaleString()}
-                    </b>
-                  </div>
+                    <b className="mono">Rs. {estimateResult.pricing_breakdown?.consumables_lathe_pkr?.toLocaleString()}</b>
+                  </li>
+                </ul>
 
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
-                    <div>
-                      <b style={{ color: "var(--text-primary)" }}>3. Consumables &amp; Lathe Tooling:</b>
-                      <small style={{ display: "block", color: "var(--text-muted)", fontSize: "11px" }}>
-                        Brake cleaner, seals, coolant top-up, or lathe disc facing
-                      </small>
-                    </div>
-                    <b style={{ color: "var(--text-primary)" }}>
-                      Rs. {estimateResult.pricing_breakdown?.consumables_lathe_pkr?.toLocaleString()}
-                    </b>
-                  </div>
-                </div>
-
-                {/* Sourcing Hubs */}
-                <div style={{
-                  padding: "10px 14px",
-                  borderRadius: "8px",
-                  background: "var(--surface-2)",
-                  fontSize: "12px",
-                  color: "var(--text-secondary)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px"
-                }}>
-                  <span>📍</span>
-                  <span><b>Verified Local Sourcing:</b> {estimateResult.location?.hubs}</span>
+                <div className="notice" style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+                  <span className="svg-inline" style={{ color: "var(--primary)" }}>{Icon.mapPin}</span>
+                  <span><b>Verified Sourcing Hubs:</b> {estimateResult.location?.hubs}</span>
                 </div>
               </div>
 
-              {/* Right Column: Complete Engineering & Market Explanation */}
-              <div style={{
-                background: "var(--surface-1)",
-                border: "1px solid var(--border)",
-                borderRadius: "16px",
-                padding: "24px",
-                boxShadow: "var(--shadow-md)",
-                display: "flex",
-                flexDirection: "column",
-                gap: "16px"
-              }}>
-                <span style={{
-                  fontSize: "11px",
-                  fontWeight: "800",
-                  color: "#10b981",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  background: "#10b98115",
-                  padding: "3px 8px",
-                  borderRadius: "6px",
-                  width: "fit-content"
-                }}>
-                  ENGINEERING &amp; MARKET EXPLANATION
-                </span>
+              <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                <span className="pill pill-ok" style={{ width: "fit-content" }}>ENGINEERING &amp; MARKET EXPLANATION</span>
 
-                {/* Diagnostic Rationale */}
                 <div>
-                  <h4 style={{ margin: "0 0 4px", fontSize: "13.5px", fontWeight: "700", color: "var(--text-primary)" }}>
-                    🔍 Diagnostic Rationale &amp; Symptoms
+                  <h4 style={{ margin: "0 0 4px", fontSize: "13.5px", fontWeight: "700", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <span className="svg-inline" style={{ width: "14px", height: "14px", color: "var(--primary)" }}>{Icon.search}</span>
+                    <span>Diagnostic Rationale &amp; Symptoms</span>
                   </h4>
-                  <p style={{ margin: 0, fontSize: "12.5px", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: "13px", color: "var(--text-secondary)" }}>
                     {estimateResult.explanation?.diagnostic_rationale}
                   </p>
                 </div>
 
-                {/* Consequence of Delaying */}
-                <div style={{
-                  padding: "10px 12px",
-                  borderRadius: "10px",
-                  background: "var(--danger-dim)",
-                  border: "1px solid var(--danger-border)"
-                }}>
-                  <h4 style={{ margin: "0 0 2px", fontSize: "12.5px", fontWeight: "700", color: "var(--danger)" }}>
-                    ⚠️ Risk of Delaying Replacement:
-                  </h4>
-                  <p style={{ margin: 0, fontSize: "12px", color: "var(--text-primary)", lineHeight: 1.45 }}>
-                    {estimateResult.explanation?.failure_consequence}
-                  </p>
+                <div className="alert alert-warn" style={{ margin: 0 }}>
+                  <b style={{ display: "block", marginBottom: "3px" }}>Risk of Delaying Replacement</b>
+                  <span>{estimateResult.explanation?.failure_consequence}</span>
                 </div>
 
-                {/* Counterfeit Warning */}
                 <div>
-                  <h4 style={{ margin: "0 0 4px", fontSize: "13.5px", fontWeight: "700", color: "#f59e0b" }}>
-                    🛡️ Pakistani Market Counterfeit Protection
+                  <h4 style={{ margin: "0 0 4px", fontSize: "13.5px", fontWeight: "700", display: "flex", alignItems: "center", gap: "6px", color: "var(--warning)" }}>
+                    <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.shield}</span>
+                    <span>Counterfeit Protection Advisory</span>
                   </h4>
-                  <p style={{ margin: 0, fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.45 }}>
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "var(--text-secondary)" }}>
                     {estimateResult.explanation?.counterfeit_prevention}
                   </p>
                 </div>
 
-                {/* Workshop Negotiation Checklist */}
                 <div>
-                  <h4 style={{ margin: "0 0 6px", fontSize: "13.5px", fontWeight: "700", color: "var(--primary)" }}>
-                    💬 Workshop Negotiation Checklist
+                  <h4 style={{ margin: "0 0 6px", fontSize: "13.5px", fontWeight: "700", display: "flex", alignItems: "center", gap: "6px", color: "var(--primary)" }}>
+                    <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.checkDoc}</span>
+                    <span>Workshop Negotiation Checklist</span>
                   </h4>
-                  <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                  <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12.5px", color: "var(--text-secondary)", lineHeight: 1.55 }}>
                     {estimateResult.explanation?.workshop_negotiation_checklist?.map((tip, i) => (
                       <li key={i} style={{ marginBottom: "4px" }}>{tip}</li>
                     ))}
@@ -520,51 +309,18 @@ export function PricingScreen() {
         </div>
       )}
 
-      {/* =========================================================================
-          TAB 2: FULL PARTS DATASET & CATALOG VIEW
-          ========================================================================= */}
       {activeTab === "catalog" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          {/* Catalog Controls & Download Actions */}
-          <div style={{
-            background: "var(--surface-1)",
-            padding: "16px 20px",
-            borderRadius: "14px",
-            border: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "14px"
-          }}>
-            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", flex: 1 }}>
+        <div style={{ display: "grid", gap: "18px" }}>
+          <div className="panel" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", flex: 1 }}>
               <input
                 type="text"
                 placeholder="Search part name, OEM number, symptom..."
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
-                style={{
-                  minWidth: "220px",
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  background: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                  color: "var(--text-primary)",
-                  fontSize: "13px"
-                }}
+                style={{ flex: "1 1 220px" }}
               />
-              <select
-                value={modelFilter}
-                onChange={(e) => setModelFilter(e.target.value)}
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  background: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                  color: "var(--text-primary)",
-                  fontSize: "13px"
-                }}
-              >
+              <select value={modelFilter} onChange={(e) => setModelFilter(e.target.value)} style={{ width: "auto", minWidth: "160px" }}>
                 <option value="all">All Vehicles</option>
                 <option value="Corolla">Toyota Corolla</option>
                 <option value="Civic">Honda Civic</option>
@@ -573,18 +329,7 @@ export function PricingScreen() {
                 <option value="Yaris">Toyota Yaris</option>
                 <option value="City">Honda City</option>
               </select>
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  background: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                  color: "var(--text-primary)",
-                  fontSize: "13px"
-                }}
-              >
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} style={{ width: "auto", minWidth: "160px" }}>
                 <option value="all">All Subsystems</option>
                 <option value="braking">Braking</option>
                 <option value="cooling">Cooling &amp; HVAC</option>
@@ -595,98 +340,53 @@ export function PricingScreen() {
               </select>
             </div>
 
-            {/* Dataset Export Actions */}
             <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => downloadDataset("json")}
-                title="Download verified parts dataset as JSON"
-                style={{ fontSize: "12px", padding: "6px 12px" }}
-              >
-                📥 Export JSON
+              <button type="button" className="btn" onClick={() => downloadDataset("json")}>
+                <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.download}</span>
+                <span>Export JSON</span>
               </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => downloadDataset("csv")}
-                title="Download verified parts dataset as CSV"
-                style={{ fontSize: "12px", padding: "6px 12px" }}
-              >
-                📥 Export CSV
+              <button type="button" className="btn" onClick={() => downloadDataset("csv")}>
+                <span className="svg-inline" style={{ width: "14px", height: "14px" }}>{Icon.download}</span>
+                <span>Export CSV</span>
               </button>
             </div>
           </div>
 
-          {/* Catalog Grid */}
           {catalogLoading ? (
-            <div style={{ padding: "40px 0", textAlign: "center", color: "var(--text-muted)" }}>
-              Loading local verified parts catalog...
-            </div>
+            <div className="panel muted" style={{ textAlign: "center", padding: "36px" }}>Loading parts catalog...</div>
           ) : catalogParts.length === 0 ? (
-            <div style={{ padding: "40px 0", textAlign: "center", color: "var(--text-muted)" }}>
-              No parts found matching filters.
-            </div>
+            <div className="empty"><b>No matching parts</b><p>Try clearing your search or subsystem filter.</p></div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: "16px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "16px" }}>
               {catalogParts.map((p) => (
-                <div
-                  key={p.part_id}
-                  style={{
-                    background: "var(--surface-1)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "14px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                    gap: "12px"
-                  }}
-                >
+                <div key={p.part_id} className="panel" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "12px" }}>
                   <div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
-                      <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--primary)" }}>
-                        {p.part_id}
-                      </span>
-                      <span style={{
-                        fontSize: "10.5px",
-                        fontWeight: "600",
-                        textTransform: "uppercase",
-                        padding: "2px 6px",
-                        borderRadius: "4px",
-                        background: "var(--surface-2)",
-                        color: "var(--text-muted)"
-                      }}>
-                        {p.subsystem}
-                      </span>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <code style={{ color: "var(--primary)", borderColor: "var(--primary-border)", background: "var(--primary-dim)" }}>{p.part_id}</code>
+                      <span className="pill" style={{ textTransform: "uppercase" }}>{p.subsystem}</span>
                     </div>
 
-                    <h3 style={{ margin: "6px 0 2px", fontSize: "15px", fontWeight: "700", color: "var(--text-primary)" }}>
-                      {p.part_name}
-                    </h3>
-                    <span style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>
-                      OEM #{p.part_number_oem} &bull; {p.vehicle_model}
-                    </span>
+                    <h3 style={{ margin: "10px 0 4px", fontSize: "15.5px", fontWeight: "700" }}>{p.part_name}</h3>
+                    <span className="small muted">OEM #{p.part_number_oem} &bull; {p.vehicle_model}</span>
 
-                    {/* Price Tiers */}
-                    <div style={{ margin: "12px 0", display: "flex", flexDirection: "column", gap: "6px", fontSize: "12.5px" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>OEM ({p.oem_brand?.split(" ")[0]}):</span>
-                        <b style={{ color: "#38bdf8" }}>Rs. {p.oem_price_exact_pkr?.toLocaleString()}</b>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Aftermarket ({p.aftermarket_brand?.split(" ")[0]}):</span>
-                        <b style={{ color: "#10b981" }}>Rs. {p.aftermarket_price_exact_pkr?.toLocaleString()}</b>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Tested Kabli:</span>
-                        <b style={{ color: "var(--text-secondary)" }}>Rs. {p.kabli_refurbished_price_pkr?.toLocaleString()}</b>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "4px", borderTop: "1px dashed var(--border)" }}>
-                        <span style={{ color: "var(--text-muted)" }}>Labor ({p.standard_labor_hours} hrs):</span>
-                        <span>Rs. {p.base_labor_rate_pkr?.toLocaleString()}</span>
-                      </div>
-                    </div>
+                    <ul className="kv" style={{ marginTop: "10px" }}>
+                      <li>
+                        <span className="muted">OEM ({p.oem_brand?.split(" ")[0]})</span>
+                        <b className="mono text-primary-accent">Rs. {p.oem_price_exact_pkr?.toLocaleString()}</b>
+                      </li>
+                      <li>
+                        <span className="muted">Aftermarket ({p.aftermarket_brand?.split(" ")[0]})</span>
+                        <b className="mono text-success">Rs. {p.aftermarket_price_exact_pkr?.toLocaleString()}</b>
+                      </li>
+                      <li>
+                        <span className="muted">Tested Kabli</span>
+                        <b className="mono">Rs. {p.kabli_refurbished_price_pkr?.toLocaleString()}</b>
+                      </li>
+                      <li>
+                        <span className="muted">Labor ({p.standard_labor_hours} hrs)</span>
+                        <span className="mono">Rs. {p.base_labor_rate_pkr?.toLocaleString()}</span>
+                      </li>
+                    </ul>
                   </div>
 
                   <button
@@ -696,9 +396,8 @@ export function PricingScreen() {
                       setActiveTab("estimator");
                       handleQuickEstimate(p.part_name, p.vehicle_model);
                     }}
-                    style={{ fontSize: "11.5px", padding: "6px 12px", justifyContent: "center" }}
                   >
-                    Calculate Full Bill &amp; Explanation &rarr;
+                    Calculate Bill &amp; Explanation &rarr;
                   </button>
                 </div>
               ))}

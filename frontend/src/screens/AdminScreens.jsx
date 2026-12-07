@@ -4,7 +4,18 @@ import { admin } from "../api/diagnose";
 import { yearsLabel } from "./MechanicScreens";
 import { Alert, Empty, LANG, Page, Pill, fmtDate, useLoad } from "./ui";
 
-const TYPE_LABEL = { owner_manual: "Owner's manual", dtc_reference: "Fault-code reference", mechanic_note: "Mechanic note", maintenance_schedule: "Maintenance schedule" };
+const TYPE_LABEL = {
+  owner_manual: "Owner's manual",
+  dtc_reference: "Fault-code reference",
+  mechanic_note: "Mechanic note",
+  maintenance_schedule: "Maintenance schedule",
+  youtube_transcript: "YouTube transcript",
+  youtube_community: "YouTube community",
+  screenshot_ocr: "Screenshot OCR",
+  stackexchange_qa: "Stack Exchange Q&A",
+  nhtsa_recall: "NHTSA recall",
+  web_research: "Open web guide",
+};
 const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");
 
 export function AdminOverview({ go }) {
@@ -27,18 +38,20 @@ export function AdminOverview({ go }) {
           <div className="panel">
             <h2>Answers by question language</h2>
             {Object.keys(d.by_language).length === 0 ? <p className="muted">No questions yet.</p> : (
-              <table className="table">
-                <thead><tr><th>Language</th><th className="num">Questions</th><th className="num">Answered</th><th className="num">No grounded answer</th><th className="num">Answer rate</th></tr></thead>
-                <tbody>
-                  {Object.entries(d.by_language).map(([lang, v]) => (
-                    <tr key={lang}>
-                      <td>{LANG[lang] || lang}</td><td className="num">{v.questions}</td><td className="num">{v.answered}</td>
-                      <td className="num">{v.abstained}</td>
-                      <td className="num"><span className="rate"><span style={{ width: pct(v.answered, v.questions) }} />{pct(v.answered, v.questions)}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-scroll">
+                <table className="table">
+                  <thead><tr><th>Language</th><th className="num">Questions</th><th className="num">Answered</th><th className="num">No grounded answer</th><th className="num">Answer rate</th></tr></thead>
+                  <tbody>
+                    {Object.entries(d.by_language).map(([lang, v]) => (
+                      <tr key={lang}>
+                        <td>{LANG[lang] || lang}</td><td className="num">{v.questions}</td><td className="num">{v.answered}</td>
+                        <td className="num">{v.abstained}</td>
+                        <td className="num"><span className="rate"><span style={{ width: pct(v.answered, v.questions) }} />{pct(v.answered, v.questions)}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
 
@@ -79,21 +92,23 @@ export function AdminManuals() {
       <Alert>{docs.error?.message}</Alert>
       {docs.data && (docs.data.length === 0 ? <Empty title="Nothing loaded yet" /> : (
         <div className="panel flush">
-          <table className="table">
-            <thead><tr><th>Document</th><th>Type</th><th>Applies to</th><th className="num">Passages</th><th>Source</th><th>Loaded</th></tr></thead>
-            <tbody>
-              {docs.data.map((x) => (
-                <tr key={x.document_id}>
-                  <td><b>{x.document_name}</b><small className="block muted">{x.license_note}</small></td>
-                  <td>{TYPE_LABEL[x.document_type] || x.document_type}</td>
-                  <td>{x.scope}</td>
-                  <td className="num">{x.chunks}</td>
-                  <td className="muted">{x.source?.startsWith("app:") ? "Submitted in app" : x.source}</td>
-                  <td className="muted nowrap">{x.ingest_date}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="table">
+              <thead><tr><th>Document</th><th>Type</th><th>Applies to</th><th className="num">Passages</th><th>Source</th><th>Loaded</th></tr></thead>
+              <tbody>
+                {docs.data.map((x) => (
+                  <tr key={x.document_id}>
+                    <td><b>{x.document_name}</b><small className="block muted">{x.license_note}</small></td>
+                    <td>{TYPE_LABEL[x.document_type] || x.document_type}</td>
+                    <td>{x.scope}</td>
+                    <td className="num">{x.chunks}</td>
+                    <td className="muted">{x.source?.startsWith("app:") ? "Submitted in app" : x.source}</td>
+                    <td className="muted nowrap">{x.ingest_date}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ))}
     </Page>
@@ -157,23 +172,25 @@ export function AdminUsers({ me }) {
       <Alert>{error || users.error?.message}</Alert>
       {users.data && (
         <div className="panel flush">
-          <table className="table">
-            <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Role</th></tr></thead>
-            <tbody>
-              {users.data.map((u) => (
-                <tr key={u.user_id}>
-                  <td><b>{u.full_name}</b>{u.user_id === me.user_id && <small className="muted"> (you)</small>}</td>
-                  <td className="muted">{u.email}</td>
-                  <td className="muted">{u.created_at?.slice(0, 10)}</td>
-                  <td>
-                    <select value={u.role} disabled={u.user_id === me.user_id} onChange={(e) => change(u, e.target.value)} aria-label={`Role for ${u.full_name}`}>
-                      <option value="owner">Owner</option><option value="mechanic">Mechanic</option><option value="admin">Admin</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="table">
+              <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Role</th></tr></thead>
+              <tbody>
+                {users.data.map((u) => (
+                  <tr key={u.user_id}>
+                    <td><b>{u.full_name}</b>{u.user_id === me.user_id && <small className="muted"> (you)</small>}</td>
+                    <td className="muted">{u.email}</td>
+                    <td className="muted">{u.created_at?.slice(0, 10)}</td>
+                    <td>
+                      <select value={u.role} disabled={u.user_id === me.user_id} onChange={(e) => change(u, e.target.value)} aria-label={`Role for ${u.full_name}`}>
+                        <option value="owner">Owner</option><option value="mechanic">Mechanic</option><option value="admin">Admin</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </Page>
