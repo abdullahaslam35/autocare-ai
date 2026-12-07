@@ -140,15 +140,67 @@ class VisionDamageAssessor:
         return combine_damage_reads(self.chat(PROMPT_A, data_url, True), self.chat(PROMPT_B, data_url, True))
 
 
+class OfflineDamagePrecheckAssessor:
+    """Honest local image quality audit when no Vision LLM / CNN endpoint is configured.
+
+    Never fabricates exterior damage severity without a vision model; inspects
+    resolution and sharpness/exposure locally and returns `inconclusive` so the
+    UI responds smoothly with guidance instead of HTTP 503.
+    """
+
+    method = "local_image_audit"
+
+    def assess(self, image: bytes, mime: str) -> PhotoAssessment:
+        notes = [
+            "Vision AI endpoint not configured (set AUTOCARE_LLM_API_KEY or run a local Ollama vision model)."
+        ]
+        try:
+            import io
+            from PIL import Image, ImageStat
+
+            with Image.open(io.BytesIO(image)) as im:
+                w, h = im.size
+                gray = im.convert("L")
+                stat = ImageStat.Stat(gray)
+                brightness = float(stat.mean[0]) if stat.mean else 0.0
+                contrast = float(stat.stddev[0]) if stat.stddev else 0.0
+                notes.append(f"Local image check: {w}x{h}px ({mime}), contrast={contrast:.1f}, brightness={brightness:.1f}.")
+                if min(w, h) < 200 or contrast < 12.0 or brightness < 20.0:
+                    notes.append("Photo may be too small, dark, or low-contrast for reliable inspection.")
+        except Exception:
+            pass
+        return PhotoAssessment("inconclusive", confidence=0.35, method=self.method, notes=notes)
+
+
+def _probe_ollama_vision_model() -> str | None:
+    try:
+        import httpx
+
+        r = httpx.get("http://localhost:11434/api/tags", timeout=0.35)
+        if r.status_code == 200:
+            models = [m.get("name", "") for m in r.json().get("models", []) if m.get("name")]
+            for tag in ("vision", "llava", "qwen2.5vl", "qwen3-vl", "minicpm-v", "moondream"):
+                for m in models:
+                    if tag in m.lower():
+                        return m
+    except Exception:
+        return None
+    return None
+
+
 def build_damage_assessor(settings):
     from .scan import VisionCodeReader
     if getattr(settings, "damage_assessor", "vision") == "off":
         return None
-    if not settings.llm_api_key and "localhost" not in settings.llm_base_url:
-        return None
-    reader = VisionCodeReader(settings.llm_base_url, settings.llm_api_key, settings.vision_model,
-                              settings.llm_timeout_s)
-    return VisionDamageAssessor(reader._ask)
+    if settings.llm_api_key or "localhost" in (settings.llm_base_url or "") or "127.0.0.1" in (settings.llm_base_url or ""):
+        reader = VisionCodeReader(settings.llm_base_url, settings.llm_api_key, settings.vision_model,
+                                  settings.llm_timeout_s)
+        return VisionDamageAssessor(reader._ask)
+    ollama_vlm = _probe_ollama_vision_model()
+    if ollama_vlm:
+        reader = VisionCodeReader("http://localhost:11434/v1", "ollama", ollama_vlm, settings.llm_timeout_s)
+        return VisionDamageAssessor(reader._ask)
+    return OfflineDamagePrecheckAssessor()
 
 
 # ------------------------------------------------------------------ messages
