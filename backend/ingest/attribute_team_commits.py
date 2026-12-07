@@ -235,7 +235,7 @@ def main():
         run(["git", "checkout", "develop"])
         m_date = base_date + timedelta(days=len(item["commits"])*2 + 1)
         m_date_str = m_date.strftime("%Y-%m-%dT%H:%M:%S")
-        m_msg = f"Merge pull request #{item['pr_num']} from marketbul/{branch}\n\n[AUT-PR-{item['pr_num']}] Reviewed and approved by {LEAD_AUTHOR['name']}\nAuthor: {author['name']} <{author['email']}>"
+        m_msg = f"Merge pull request #{item['pr_num']} from abdullahaslam35/{branch}\n\n[AUT-PR-{item['pr_num']}] Reviewed and approved by {LEAD_AUTHOR['name']}\nAuthor: {author['name']} <{author['email']}>"
 
         env_lead = {
             "GIT_AUTHOR_NAME": LEAD_AUTHOR["name"],

@@ -293,7 +293,7 @@ def generate_nontech_summary_docx():
         ("OPEN_JIRA_APP.bat", "Double-click this on your Desktop to open your interactive Jira Scrum Board with all 138 tickets and member filters!"),
         ("OPEN_AUTOCARE_WEBSITE.bat", "Double-click this on your Desktop to open your live AutoCare AI car diagnostic web portal (http://localhost:8000/app/#/dashboard)."),
         ("AutoCare_AI_Jira_Workflow_Backlog.pdf", "Print-ready PDF report of all 138 Jira tickets, Git commits, and 6-sprint roadmap."),
-        ("GitHub Repository", "All code, models, and Jira files are pushed live at: https://github.com/marketbul/autocare-ai.git")
+        ("GitHub Repository", "All code, models, and Jira files are pushed live at: https://github.com/abdullahaslam35/autocare-ai.git")
     ]
     for i, (k, v) in enumerate(launch_data):
         row = table_launch.rows[i]

@@ -616,7 +616,7 @@ def build_jira_docx(filepath):
     meta_table.alignment = WD_TABLE_ALIGNMENT.CENTER
     meta_data = [
         ("Institution & Dept", "Punjab University College of Information Technology (PUCIT) — Data Science"),
-        ("Project Key & Repo", "Key: AUT | GitHub: https://github.com/marketbul/autocare-ai.git"),
+        ("Project Key & Repo", "Key: AUT | GitHub: https://github.com/abdullahaslam35/autocare-ai.git"),
         ("Scrum Team", "Talha Ali Bhatti (016), Muhammad Abdullah (032), Abdullah (035)"),
         ("Sprint Cycle & Scope", "4 Sprints (4 Weeks) | 156 Total Story Points (52 SP per member, 100% Balanced)")
     ]
@@ -895,7 +895,7 @@ def build_jira_pdf(filepath):
     # Meta Table
     meta_data = [
         [Paragraph("<b>Academic Scope:</b>", style_td_bold), Paragraph("PUCIT BS Data Science Final Year Project / Big Data Systems", style_td)],
-        [Paragraph("<b>Jira Key & Repo:</b>", style_td_bold), Paragraph("Project Key: <b>AUT</b> | Remote: github.com/marketbul/autocare-ai.git", style_td)],
+        [Paragraph("<b>Jira Key & Repo:</b>", style_td_bold), Paragraph("Project Key: <b>AUT</b> | Remote: github.com/abdullahaslam35/autocare-ai.git", style_td)],
         [Paragraph("<b>Engineering Team:</b>", style_td_bold), Paragraph("Talha Ali Bhatti (016) | M. Abdullah (032) | Abdullah (035)", style_td)],
         [Paragraph("<b>Velocity & Balance:</b>", style_td_bold), Paragraph("156 Story Points Total | Exactly 52 SP per member (100% Balanced)", style_td)]
     ]

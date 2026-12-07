@@ -7,7 +7,7 @@ Whenever generating reports, documentation, proposals, assignments, or commits, 
    - **Roll Number:** BSDSF23A035 (35)
    - **Role:** Group Leader & System Architect
    - **Email:** abdullah262686@gmail.com
-   - **GitHub Account:** marketbul
+   - **GitHub Account:** abdullahaslam35
 
 2. **Muhammad Abdullah**
    - **Roll Number:** BSDSF23A032 (32)

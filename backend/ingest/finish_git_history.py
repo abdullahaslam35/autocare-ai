@@ -93,7 +93,7 @@ def main():
         run(["git", "checkout", "develop"])
         md = base_d + timedelta(days=len(item["commits"])*2 + 1)
         mds = md.strftime("%Y-%m-%dT%H:%M:%S")
-        m_msg = f"Merge pull request #{item['pr_num']} from marketbul/{b}\n\n[AUT-PR-{item['pr_num']}] Implement {b.split('/')[-1]} with automated CI verification"
+        m_msg = f"Merge pull request #{item['pr_num']} from abdullahaslam35/{b}\n\n[AUT-PR-{item['pr_num']}] Implement {b.split('/')[-1]} with automated CI verification"
         res = run(["git", "merge", b, "--no-ff", "-m", m_msg], env={"GIT_AUTHOR_DATE": mds, "GIT_COMMITTER_DATE": mds})
         if res.returncode != 0:
             print(f"Merge conflict on {b}. Auto-resolving using ours/theirs strategy...")

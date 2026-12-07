@@ -215,7 +215,7 @@ def build_pdf():
         [Paragraph("<b>OPEN_JIRA_APP.bat</b>", style_td_bold), Paragraph("Opens your complete, interactive Jira Kanban Board in your browser showing all 138 tickets, Git commits, and member filters.", style_td)],
         [Paragraph("<b>OPEN_AUTOCARE_WEBSITE.bat</b>", style_td_bold), Paragraph("Launches your live AutoCare AI car diagnostic web portal at http://localhost:8000/app/#/dashboard.", style_td)],
         [Paragraph("<b>AutoCare_AI_Complete_Project_Guide_NonTech.docx</b>", style_td_bold), Paragraph("This exact non-technical project guide in editable Microsoft Word format.", style_td)],
-        [Paragraph("<b>GitHub Repository</b>", style_td_bold), Paragraph("Live remote repository containing all 125 commits: https://github.com/marketbul/autocare-ai.git", style_td)],
+        [Paragraph("<b>GitHub Repository</b>", style_td_bold), Paragraph("Live remote repository containing all 125 commits: https://github.com/abdullahaslam35/autocare-ai.git", style_td)],
     ]
     t_l = Table(l_data, colWidths=[174, 330])
     t_l.setStyle(TableStyle([

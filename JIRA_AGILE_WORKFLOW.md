@@ -2,7 +2,7 @@
 
 **Institution:** Punjab University College of Information Technology (PUCIT), University of the Punjab  
 **Track:** BS Data Science Final Year Project (FYP) / Big Data Distributed Systems  
-**Project Key:** `AUT` | **Remote Repository:** `https://github.com/marketbul/autocare-ai.git`  
+**Project Key:** `AUT` | **Remote Repository:** `https://github.com/abdullahaslam35/autocare-ai.git`  
 **Total Tickets:** **143 Tickets** (129 Completed + 14 Future Reserved)  
 **Total Velocity:** **604 Story Points** across 6 Sprints  
 
@@ -48,49 +48,49 @@ Every single commit in the Git repository is directly mapped to a Jira ticket be
 | **AUT-101** | Sprint | feat(taxonomy): seed 96 vehicle configurations for Corolla, Civic, Swift (2015-2025) | 3 SP | Talha | `e602e60` | **Done** |
 | **AUT-102** | Sprint | feat(dtc): ingest SAE J2012 diagnostic trouble codes and symptoms | 3 SP | Talha | `7dde6bb` | **Done** |
 | **AUT-102** | Sprint | test(dtc): add assertions for DTC severity and possible cause mapping | 3 SP | Talha | `b225afc` | **Done** |
-| **AUT-77** | Sprint | Merge pull request #1 from marketbul/feature/us1-vehicle-taxonomy | 3 SP | Muhammad | `0c83883` | **Done** |
+| **AUT-77** | Sprint | Merge pull request #1 from abdullahaslam35/feature/us1-vehicle-taxonomy | 3 SP | Muhammad | `0c83883` | **Done** |
 | **AUT-103** | Sprint | feat(ingest): structure-aware PDF chunker isolating warnings and tables | 3 SP | Danial | `91d5193` | **Done** |
 | **AUT-104** | Sprint | feat(retrieval): implement BM25 lexical retriever with tokenization | 3 SP | Abdullah | `977b502` | **Done** |
 | **AUT-105** | Sprint | feat(nlp): add Urdu and Roman Urdu automotive glossary translator | 3 SP | Abdullah | `cf7724f` | **Done** |
 | **AUT-104** | Sprint | test(retrieval): test hybrid BM25 + dense semantic retrieval on manual passages | 3 SP | Abdullah | `4d4eb42` | **Done** |
-| **AUT-82** | Sprint | Merge pull request #2 from marketbul/feature/us2-multilingual-rag | 5 SP | Muhammad | `61b91b9` | **Done** |
+| **AUT-82** | Sprint | Merge pull request #2 from abdullahaslam35/feature/us2-multilingual-rag | 5 SP | Muhammad | `61b91b9` | **Done** |
 | **AUT-106** | Sprint | feat(ocr): camera fault code reader with regex verification | 3 SP | Danial | `d7243f0` | **Done** |
 | **AUT-106B** | Sprint | fix(ocr): enhance contrast and binarization for low-light scanner screens | 3 SP | Danial | `de41956` | **Done** |
-| **AUT-85** | Sprint | Merge pull request #3 from marketbul/feature/us3-photo-code-scanner | 3 SP | Talha | `efd5dbf` | **Done** |
+| **AUT-85** | Sprint | Merge pull request #3 from abdullahaslam35/feature/us3-photo-code-scanner | 3 SP | Talha | `efd5dbf` | **Done** |
 | **AUT-107** | Sprint | test(triage): add baseline evaluation test on symptom corpora | 5 SP | Ahmad | `dc826eb` | **Done** |
 | **AUT-107** | Sprint | feat(ml): train baseline gradient boosting classifier (high Critical error 68.2%) | 3 SP | Ahmad | `4a2eb79` | **Done** |
 | **AUT-107B** | Sprint | refactor(ml): implement cost-sensitive loss weighting dropping Critical FNR to 11.4% | 3 SP | Ahmad | `758b744` | **Done** |
-| **AUT-89** | Sprint | Merge pull request #4 from marketbul/feature/us4-cost-sensitive-triage | 5 SP | Ahmad | `20afd2b` | **Done** |
+| **AUT-89** | Sprint | Merge pull request #4 from abdullahaslam35/feature/us4-cost-sensitive-triage | 5 SP | Ahmad | `20afd2b` | **Done** |
 | **AUT-108** | Sprint | feat(calibration): implement Platt scaling and temperature calibration (M3) | 5 SP | Ahmad | `e410822` | **Done** |
 | **AUT-108** | Sprint | test(calibration): evaluate Expected Calibration Error (ECE) and Brier reliability score | 5 SP | Ahmad | `ec2ff87` | **Done** |
 | **AUT-109** | Sprint | feat(gate): add selective abstention gate for high-uncertainty vehicle queries | 3 SP | Ahmad | `bc33b8b` | **Done** |
-| **AUT-93** | Sprint | Merge pull request #5 from marketbul/feature/us5-calibrated-confidence | 3 SP | Ahmad | `0ced1cc` | **Done** |
+| **AUT-93** | Sprint | Merge pull request #5 from abdullahaslam35/feature/us5-calibrated-confidence | 3 SP | Ahmad | `0ced1cc` | **Done** |
 | **AUT-111** | Sprint | feat(trace): assemble transparent multi-hop explanation traces (M4) | 5 SP | Talha | `178ab5b` | **Done** |
 | **AUT-111B** | Sprint | test(trace): verify explanation trace completeness across all 3 vehicles | 3 SP | Muhammad | `fb812a3` | **Done** |
-| **AUT-96** | Sprint | Merge pull request #6 from marketbul/feature/us6-explanation-trace | 5 SP | Muhammad | `d655210` | **Done** |
+| **AUT-96** | Sprint | Merge pull request #6 from abdullahaslam35/feature/us6-explanation-trace | 5 SP | Muhammad | `d655210` | **Done** |
 | **AUT-112** | Sprint | test(verifier): add failing unit test for workshop repair claim verification | 5 SP | Ahmad | `55d6f79` | **Done** |
 | **AUT-112** | Sprint | feat(verifier): implement repair verifier using premise entailment logic (M5) | 5 SP | Ahmad | `1bc023c` | **Done** |
 | **AUT-112B** | Sprint | docs(verifier): enforce Proposal Section 17 non-accusatory ethical guidelines | 5 SP | Ahmad | `6b4261d` | **Done** |
-| **AUT-100** | Sprint | Merge pull request #7 from marketbul/feature/us7-repair-verifier | 5 SP | Ahmad | `2c9883b` | **Done** |
+| **AUT-100** | Sprint | Merge pull request #7 from abdullahaslam35/feature/us7-repair-verifier | 5 SP | Ahmad | `2c9883b` | **Done** |
 | **AUT-110** | Sprint | feat(kg): build NetworkX directed causal graph with 49 nodes and 36 causal edges (M6) | 5 SP | Abdullah | `d3fe41e` | **Done** |
 | **AUT-110** | Sprint | test(kg): test multi-hop causal inference from overheating symptom to head gasket | 5 SP | Abdullah | `8be24e1` | **Done** |
 | **AUT-110** | Sprint | refactor(kg): optimize cycle detection and confidence propagation in causal chains | 5 SP | Ahmad | `09fe894` | **Done** |
-| **AUT-104** | Sprint | Merge pull request #8 from marketbul/feature/us8-knowledge-graph | 3 SP | Abdullah | `0a50519` | **Done** |
+| **AUT-104** | Sprint | Merge pull request #8 from abdullahaslam35/feature/us8-knowledge-graph | 3 SP | Abdullah | `0a50519` | **Done** |
 | **AUT-114** | Sprint | feat(casebank): implement similar-case memory bank with resolution tracking (M8) | 3 SP | Muhammad | `70a0333` | **Done** |
 | **AUT-114** | Sprint | feat(casebank): add provenance tracking distinguishing seeded vs real user cases | 3 SP | Muhammad | `9183870` | **Done** |
-| **AUT-107** | Sprint | Merge pull request #9 from marketbul/feature/us9-case-bank | 3 SP | Ahmad | `1dbaa7b` | **Done** |
+| **AUT-107** | Sprint | Merge pull request #9 from abdullahaslam35/feature/us9-case-bank | 3 SP | Ahmad | `1dbaa7b` | **Done** |
 | **AUT-113** | Sprint | feat(health): calculate 6-component subsystem health index and mileage degradation (M7) | 3 SP | Talha | `d81ae36` | **Done** |
 | **AUT-113** | Sprint | feat(health): implement scheduled maintenance forecaster with Pakistan severe climate multiplier | 3 SP | Talha | `27d4c25` | **Done** |
 | **AUT-113** | Sprint | test(health): verify maintenance interval prediction under severe city driving profile | 3 SP | Talha | `2cd6169` | **Done** |
-| **AUT-111** | Sprint | Merge pull request #10 from marketbul/feature/us10-health-predictor | 3 SP | Talha | `b8909fb` | **Done** |
+| **AUT-111** | Sprint | Merge pull request #10 from abdullahaslam35/feature/us10-health-predictor | 3 SP | Talha | `b8909fb` | **Done** |
 | **AUT-115** | Sprint | feat(report): implement ReportLab PDF service audit report generator (M9) | 3 SP | Danial | `97aa1ae` | **Done** |
 | **AUT-115** | Sprint | test(report): test PDF certificate generation with case metadata and checklist | 3 SP | Danial | `214fcef` | **Done** |
-| **AUT-114** | Sprint | Merge pull request #11 from marketbul/feature/us11-audit-report-pdf | 3 SP | Muhammad | `9a40892` | **Done** |
+| **AUT-114** | Sprint | Merge pull request #11 from abdullahaslam35/feature/us11-audit-report-pdf | 3 SP | Muhammad | `9a40892` | **Done** |
 | **AUT-116** | Sprint | feat(ui): add responsive React screens for repair verification and health index | 3 SP | Muhammad | `1006455` | **Done** |
 | **AUT-116** | Sprint | feat(ui): integrate SimilarCasesScreen and PDF report download in frontend | 3 SP | Muhammad | `cea7a3b` | **Done** |
 | **AUT-119** | Sprint | feat(manuals): download and index 45 comprehensive OEM manuals for 3 cars | 3 SP | Danial | `19437e2` | **Done** |
 | **AUT-120** | Sprint | test(suite): author comprehensive acceptance test suite with 115 passing tests | 5 SP | Muhammad | `a1275ae` | **Done** |
-| **AUT-119** | Sprint | Merge pull request #12 from marketbul/feature/us12-vision-damage-assessor | 3 SP | Muhammad | `b4dd9aa` | **Done** |
+| **AUT-119** | Sprint | Merge pull request #12 from abdullahaslam35/feature/us12-vision-damage-assessor | 3 SP | Muhammad | `b4dd9aa` | **Done** |
 | **AUT-120** | Sprint | chore(release): v1.0.0-fyp1 final integrated decision support system | 3 SP | Abdullah | `428ac44` | **Done** |
 | **AUT-122** | Sprint | fix(ci): resolve GitHub Actions CI build issues, add missing dependencies, and fix JSX comment synta | 5 SP | Danial | `ad8333f` | **Done** |
 | **AUT-122** | Sprint | fix(sql): change comment prefix to standard SQL double-dash in schema.sqlite.sql | 3 SP | Danial | `f49e4a3` | **Done** |

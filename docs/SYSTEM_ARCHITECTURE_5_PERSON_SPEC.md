@@ -3,7 +3,7 @@
 **Institution:** Department of Data Science, Punjab University College of Information Technology (PUCIT), Lahore  
 **Degree Program:** BS Data Science (Session 2023–2027)  
 **Supervisor:** Dr. Khurram Shehzad  
-**Repository:** [github.com/marketbul/autocare-ai](https://github.com/marketbul/autocare-ai)  
+**Repository:** [github.com/abdullahaslam35/autocare-ai](https://github.com/abdullahaslam35/autocare-ai)  
 **Deliverables on Desktop:**
 - Word Document: `C:\Users\ABDUL\Desktop\AutoCare_AI_System_Architecture.docx`
 - Print-Ready PDF: `C:\Users\ABDUL\Desktop\AutoCare_AI_System_Architecture.pdf`
