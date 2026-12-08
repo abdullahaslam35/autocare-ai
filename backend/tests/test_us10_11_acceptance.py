@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from autocare.health_maintenance import HealthAndMaintenanceService
+from autocare.platform.health_maintenance import HealthAndMaintenanceService
 
 
 class Story10And11(unittest.TestCase):

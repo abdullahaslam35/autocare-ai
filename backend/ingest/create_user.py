@@ -13,10 +13,10 @@ import getpass
 
 
 def main() -> None:
-    from autocare.accounts import Accounts, Invalid
-    from autocare.auth import ROLES
-    from autocare.config import load_settings
-    from autocare.db import Database
+    from autocare.platform.accounts import Accounts, Invalid
+    from autocare.platform.auth import ROLES
+    from autocare.platform.config import load_settings
+    from autocare.stage_04_embeddings_vectors.db import Database
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--role", choices=ROLES, required=True)

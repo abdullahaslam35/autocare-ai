@@ -5,9 +5,9 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from autocare.accounts import Accounts
+from autocare.platform.accounts import Accounts
 from autocare.api import app
-from autocare.auth import make_token
+from autocare.platform.auth import make_token
 from fixtures import TEST_SETTINGS, build
 
 

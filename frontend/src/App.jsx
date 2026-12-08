@@ -14,7 +14,6 @@ import { AdminManuals, AdminNotes, AdminOverview, AdminUsers } from "./screens/A
 import { GraphScreen } from "./screens/GraphScreen";
 import { PricingScreen } from "./screens/PricingScreen";
 import { ModelAnalyticsScreen } from "./screens/ModelAnalyticsScreen";
-import { CorpusScreen } from "./screens/CorpusScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 
 const BASE = import.meta.env?.BASE_URL ?? "/app/";
@@ -36,7 +35,6 @@ function buildNav(role, vehicleCount) {
       { href: "#/graph", label: "Causal Graph", short: "Graph", icon: Icon.graph },
       { href: "#/history", label: "History & Reports", short: "History", icon: Icon.clock },
       { href: "#/analytics", label: "RAG & Benchmarks", short: "Metrics", icon: Icon.chart },
-      { href: "#/corpus", label: "Knowledge Corpus", short: "Corpus", icon: Icon.layers },
       { section: "System" },
       { href: "#/settings", label: "Settings", short: "Settings", icon: Icon.settings },
     ],
@@ -58,7 +56,6 @@ function buildNav(role, vehicleCount) {
       { href: "#/dashboard", label: "Diagnostic Copilot", short: "Copilot", icon: Icon.diagnostic },
       { href: "#/graph", label: "Causal Graph", short: "Graph", icon: Icon.graph },
       { href: "#/analytics", label: "Model Analytics", short: "Metrics", icon: Icon.chart },
-      { href: "#/corpus", label: "Manuals Corpus", short: "Corpus", icon: Icon.layers },
       { href: "#/pricing", label: "PKR Price Guide", short: "Prices", icon: Icon.tag },
       { section: "System" },
       { href: "#/settings", label: "Settings", short: "Settings", icon: Icon.settings },
@@ -193,7 +190,7 @@ export default function App() {
   const links = nav.filter((n) => n.href);
   const allowed = links.map((n) => n.href);
   const defaultRoute = links[0]?.href || "#/dashboard";
-  const allAccessible = [...allowed, "#/ask", "#/settings", "#/graph", "#/pricing", "#/analytics", "#/corpus", "#/verify", "#/similar", "#/damage", "#/health"];
+  const allAccessible = [...allowed, "#/ask", "#/settings", "#/graph", "#/pricing", "#/analytics", "#/verify", "#/similar", "#/damage", "#/health"];
   const route = allAccessible.includes(hash) ? hash : defaultRoute;
   const currentNav = links.find((n) => n.href === route);
   const activeVehicle = vehicles.find((v) => v.user_vehicle_id === activeId);
@@ -257,9 +254,6 @@ export default function App() {
       break;
     case "#/analytics":
       screen = <ModelAnalyticsScreen />;
-      break;
-    case "#/corpus":
-      screen = <CorpusScreen />;
       break;
     case "#/advice/new":
       screen = <ShareAdviceScreen user={user} go={go} />;

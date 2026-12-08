@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import unittest
 
-from autocare.knowledge_graph import AutomotiveKnowledgeGraph
-from autocare.verifier import RepairVerifier
+from autocare.stage_05_retrieval.knowledge_graph import AutomotiveKnowledgeGraph
+from autocare.stage_06_generation_validation.verifier import RepairVerifier
 
 
 class Story7(unittest.TestCase):

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from autocare.knowledge_graph import AutomotiveKnowledgeGraph
+from autocare.stage_05_retrieval.knowledge_graph import AutomotiveKnowledgeGraph
 
 
 class Story8(unittest.TestCase):

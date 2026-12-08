@@ -29,9 +29,9 @@ REPO_ROOT = BACKEND_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from autocare.bm25 import BM25
-from autocare.ml import HashingEmbedder, OnnxEmbedder, OnnxReranker, SentenceTransformerEmbedder
-from autocare.text import tokenize
+from autocare.stage_05_retrieval.bm25 import BM25
+from autocare.stage_04_embeddings_vectors.ml import HashingEmbedder, OnnxEmbedder, OnnxReranker, SentenceTransformerEmbedder
+from autocare.stage_02_loaders.text import tokenize
 
 
 def _load_test_pairs(max_queries: int = 120, seed: int = 123) -> tuple[list[str], list[str]]:

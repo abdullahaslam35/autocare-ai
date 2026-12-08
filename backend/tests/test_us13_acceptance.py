@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from autocare.report import generate_service_report_pdf
+from autocare.stage_06_generation_validation.report import generate_service_report_pdf
 
 
 class Story13(unittest.TestCase):

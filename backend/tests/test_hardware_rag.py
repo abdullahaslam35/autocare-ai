@@ -7,16 +7,16 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from autocare.accounts import Accounts
+from autocare.platform.accounts import Accounts
 from autocare.api import app
-from autocare.auth import make_token
-from autocare.benchmark import get_system_hardware_info
-from autocare.config import Settings
-from autocare.generation import ExtractiveGenerator, build_generator
-from autocare.ml import HashingEmbedder, OverlapReranker, describe_ml_runtime
-from autocare.repository import ChunkRecord, encode_embedding
-from autocare.retrieval import ScopedIndex
-from autocare.scan import RapidOcrCodeReader, SmartFallbackCodeReader, build_code_reader, read_codes
+from autocare.platform.auth import make_token
+from autocare.stage_07_evaluation.benchmark import get_system_hardware_info
+from autocare.platform.config import Settings
+from autocare.stage_06_generation_validation.generation import ExtractiveGenerator, build_generator
+from autocare.stage_04_embeddings_vectors.ml import HashingEmbedder, OverlapReranker, describe_ml_runtime
+from autocare.stage_04_embeddings_vectors.repository import ChunkRecord, encode_embedding
+from autocare.stage_05_retrieval.retrieval import ScopedIndex
+from autocare.stage_02_loaders.scan import RapidOcrCodeReader, SmartFallbackCodeReader, build_code_reader, read_codes
 from fixtures import TEST_SETTINGS, build
 
 ASSETS = Path(__file__).parent / "assets"
@@ -74,8 +74,8 @@ class HardwareAndRetrievalTests(unittest.TestCase):
         gen = build_generator(Settings(generation_mode="extractive"))
         self.assertIsInstance(gen, ExtractiveGenerator)
         c1 = ChunkRecord("1", "d1", "Doc", "owner_manual", "1", "Sec", 10, "Check spark plugs. Check spark plugs.", "narrative", None)
-        from autocare.retrieval import Evidence
-        from autocare.repository import VehicleProfile
+        from autocare.stage_05_retrieval.retrieval import Evidence
+        from autocare.stage_04_embeddings_vectors.repository import VehicleProfile
         veh = VehicleProfile("uv1", "u1", "v1", "Toyota", "Corolla", None, 2020, None, None)
         out = gen.generate("misfire", "en", veh, [Evidence(c1, 0.9, 0.9, False, "E1")])
         self.assertEqual(len(out), 1)
@@ -110,7 +110,7 @@ class HardwareAndRetrievalTests(unittest.TestCase):
 
     def test_load_settings_anchors_relative_paths_to_backend_dir(self):
         import os
-        from autocare.config import load_settings
+        from autocare.platform.config import load_settings
 
         prev_cwd = os.getcwd()
         backend_dir = Path(__file__).resolve().parent.parent
@@ -124,7 +124,7 @@ class HardwareAndRetrievalTests(unittest.TestCase):
             os.chdir(prev_cwd)
 
     def test_offline_damage_assessor_fallback_returns_inconclusive_audit(self):
-        from autocare.damage import OfflineDamagePrecheckAssessor, build_damage_assessor
+        from autocare.stage_02_loaders.damage import OfflineDamagePrecheckAssessor, build_damage_assessor
 
         assessor = build_damage_assessor(Settings(llm_api_key=""))
         self.assertIsInstance(assessor, OfflineDamagePrecheckAssessor)
@@ -134,7 +134,7 @@ class HardwareAndRetrievalTests(unittest.TestCase):
         self.assertEqual(res.method, "local_image_audit")
 
     def test_urdu_glossary_expands_brake_noise_query(self):
-        from autocare.language import expansion_terms
+        from autocare.stage_02_loaders.language import expansion_terms
 
         exp = expansion_terms("بریک لگاتے وقت آواز آتی ہے", "ur")
         self.assertIn("brake", exp)

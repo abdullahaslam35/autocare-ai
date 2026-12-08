@@ -157,10 +157,10 @@ def parse_years(spec: str) -> list[int]:
 
 
 def main() -> None:
-    from autocare.config import load_settings
-    from autocare.db import Database
-    from autocare.ml import build_models
-    from autocare.repository import Repository, encode_embedding
+    from autocare.platform.config import load_settings
+    from autocare.stage_04_embeddings_vectors.db import Database
+    from autocare.stage_04_embeddings_vectors.ml import build_models
+    from autocare.stage_04_embeddings_vectors.repository import Repository, encode_embedding
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pdf", required=True)

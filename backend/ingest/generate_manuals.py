@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 
-from autocare.repository import encode_embedding
+from autocare.stage_04_embeddings_vectors.repository import encode_embedding
 
 
 def generate_manual_data():
@@ -281,10 +281,10 @@ def seed_manuals_into_db(repo, embedder):
 
 
 if __name__ == "__main__":
-    from autocare.config import load_settings
-    from autocare.db import Database
-    from autocare.ml import create_embedder
-    from autocare.repository import Repository
+    from autocare.platform.config import load_settings
+    from autocare.stage_04_embeddings_vectors.db import Database
+    from autocare.stage_04_embeddings_vectors.ml import create_embedder
+    from autocare.stage_04_embeddings_vectors.repository import Repository
 
     s = load_settings()
     db = Database(s.database_url)

@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from autocare.config import Settings
-from autocare.db import Database
-from autocare.ml import HashingEmbedder, OverlapReranker
-from autocare.repository import Repository, encode_embedding
-from autocare.retrieval import Retriever
-from autocare.service import DiagnoseService
+from autocare.platform.config import Settings
+from autocare.stage_04_embeddings_vectors.db import Database
+from autocare.stage_04_embeddings_vectors.ml import HashingEmbedder, OverlapReranker
+from autocare.stage_04_embeddings_vectors.repository import Repository, encode_embedding
+from autocare.stage_05_retrieval.retrieval import Retriever
+from autocare.stage_06_generation_validation.service import DiagnoseService
 
 VEHICLES = [
     dict(vehicle_id="toyota-corolla-2018-xli", manufacturer="Toyota", model="Corolla",
@@ -103,7 +103,7 @@ def triage_model():
     """Starter-set classifier with the lite embedder, trained once per test run."""
     global _TRIAGE_MODEL
     if _TRIAGE_MODEL is None:
-        from autocare.triage import read_labels, train
+        from autocare.stage_05_retrieval.triage import read_labels, train
         _TRIAGE_MODEL, _ = train(read_labels(STARTER_LABELS), HashingEmbedder(), "lite", folds=3)
     return _TRIAGE_MODEL
 
@@ -137,7 +137,7 @@ def build(generator=None, settings: Settings | None = None, triage: bool = False
     gen = generator if generator is not None else FakeLLM()
     tc = None
     if triage:
-        from autocare.triage import TriageClassifier
+        from autocare.stage_05_retrieval.triage import TriageClassifier
         tc = TriageClassifier(triage_model(), emb)
     return DiagnoseService(repo, retriever, gen, reranker, settings, triage=tc), gen, db
 

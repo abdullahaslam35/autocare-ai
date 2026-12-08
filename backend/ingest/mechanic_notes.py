@@ -54,7 +54,7 @@ def document_name(r: dict) -> str:
 
 
 def load(repo, embedder, csv_path: str, replace: bool = False) -> dict:
-    from autocare.repository import encode_embedding
+    from autocare.stage_04_embeddings_vectors.repository import encode_embedding
 
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
@@ -115,10 +115,10 @@ def load(repo, embedder, csv_path: str, replace: bool = False) -> dict:
 
 
 def main() -> None:
-    from autocare.config import load_settings
-    from autocare.db import Database
-    from autocare.ml import build_models
-    from autocare.repository import Repository
+    from autocare.platform.config import load_settings
+    from autocare.stage_04_embeddings_vectors.db import Database
+    from autocare.stage_04_embeddings_vectors.ml import build_models
+    from autocare.stage_04_embeddings_vectors.repository import Repository
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", required=True)

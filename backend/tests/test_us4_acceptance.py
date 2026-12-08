@@ -10,11 +10,11 @@ import unittest
 
 import numpy as np
 
-from autocare.accounts import Accounts
-from autocare.service import DiagnoseService
-from autocare.triage import (CATEGORIES, URGENCIES, URGENCY_ACTION, TriageClassifier, TriageModel,
+from autocare.platform.accounts import Accounts
+from autocare.stage_06_generation_validation.service import DiagnoseService
+from autocare.stage_05_retrieval.triage import (CATEGORIES, URGENCIES, URGENCY_ACTION, TriageClassifier, TriageModel,
                              read_labels, sae_category, train)
-from autocare.ml import HashingEmbedder
+from autocare.stage_04_embeddings_vectors.ml import HashingEmbedder
 from fixtures import STARTER_LABELS, TEST_SETTINGS, build, triage_model
 
 CRITICAL_TEXT = "Stop driving immediately — seek assistance; do not continue the journey"
@@ -168,7 +168,7 @@ class Story4Languages(unittest.TestCase):
         self.assertGreaterEqual(rep["critical_threshold"], 0.15)   # never "stop driving" for everything
 
     def test_threshold_prefers_critical_recall(self):
-        from autocare.triage import tune_critical_threshold
+        from autocare.stage_05_retrieval.triage import tune_critical_threshold
         oof = np.array([[0, 0, .6, .4], [0, 0, .7, .3], [.9, .1, 0, 0], [.6, .2, .2, 0]])
         y = ["critical", "critical", "low", "high"]
         self.assertEqual(tune_critical_threshold(oof, y, 0.95), 0.3)   # catches both criticals

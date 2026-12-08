@@ -27,9 +27,9 @@ def _none(v):
 
 
 def main() -> None:
-    from autocare.config import load_settings
-    from autocare.db import Database
-    from autocare.repository import Repository
+    from autocare.platform.config import load_settings
+    from autocare.stage_04_embeddings_vectors.db import Database
+    from autocare.stage_04_embeddings_vectors.repository import Repository
 
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)

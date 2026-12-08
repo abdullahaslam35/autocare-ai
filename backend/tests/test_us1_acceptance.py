@@ -4,8 +4,8 @@ from __future__ import annotations
 import datetime as dt
 import unittest
 
-from autocare.accounts import Accounts, Invalid
-from autocare.service import VehicleProfileRequired
+from autocare.platform.accounts import Accounts, Invalid
+from autocare.stage_06_generation_validation.service import VehicleProfileRequired
 from fixtures import TEST_SETTINGS, build
 
 

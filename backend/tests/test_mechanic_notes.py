@@ -6,8 +6,8 @@ import os
 import tempfile
 import unittest
 
-from autocare.generation import MECHANIC_NOTE, build_messages
-from autocare.ml import HashingEmbedder
+from autocare.stage_06_generation_validation.generation import MECHANIC_NOTE, build_messages
+from autocare.stage_04_embeddings_vectors.ml import HashingEmbedder
 from fixtures import FakeLLM, build
 from ingest.mechanic_notes import load
 

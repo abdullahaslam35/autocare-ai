@@ -5,7 +5,7 @@ Run from backend/:
     python -m data_engine.auto_collect_bundle --all-queries --include-cc-search
 
 Behavior:
-1. Consolidates verified local project datasets into autocare.db + ML splits.
+1. Consolidates verified local project datasets into autocare.stage_04_embeddings_vectors.db + ML splits.
 2. When YOUTUBE_API_KEY is available, collects metadata + comments via YouTube Data API v3.
 3. Strictly honors license checks: processes video audio/screenshots ONLY when
    status.license == 'creativeCommon' (with yt_dlp) or for local permitted videos.

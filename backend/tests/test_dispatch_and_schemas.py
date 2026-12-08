@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from autocare.dispatch import (
+from autocare.platform.dispatch import (
     DispatchRequest,
     detect_specialty,
     evaluate_composite_score,
@@ -11,7 +11,7 @@ from autocare.dispatch import (
     SPECIALTIES,
     VERIFIED_WORKSHOPS
 )
-from autocare.lakehouse_schemas import (
+from autocare.stage_01_documents.lakehouse_schemas import (
     BronzeTelemetryEvent,
     CountingBloomFilter,
     SILVER_PARQUET_SCHEMA_DEF,

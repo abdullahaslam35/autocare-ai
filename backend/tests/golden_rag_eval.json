@@ -1,0 +1,58 @@
+[
+  {
+    "id": "corolla_en_overheat",
+    "vehicle": {"manufacturer": "Toyota", "model": "Corolla", "year": 2020},
+    "language": "en",
+    "query": "My Toyota Corolla engine temperature gauge is rising in traffic. What should I check?",
+    "expected_keywords": ["coolant", "radiator", "thermostat", "fan"],
+    "should_abstain": false
+  },
+  {
+    "id": "corolla_roman_ur_overheat",
+    "vehicle": {"manufacturer": "Toyota", "model": "Corolla", "year": 2020},
+    "language": "roman_ur",
+    "query": "Meri Corolla ki gaari traffic mein garam ho rahi hai, coolant check karne ka kya tareeqa hai?",
+    "expected_keywords": ["coolant", "radiator", "temperature"],
+    "should_abstain": false
+  },
+  {
+    "id": "corolla_dtc_p0301",
+    "vehicle": {"manufacturer": "Toyota", "model": "Corolla", "year": 2020},
+    "language": "en",
+    "query": "Check engine light is on with OBD-II code P0301 cylinder 1 misfire",
+    "expected_keywords": ["P0301", "ignition", "spark", "cylinder"],
+    "should_abstain": false
+  },
+  {
+    "id": "civic_en_cvt",
+    "vehicle": {"manufacturer": "Honda", "model": "Civic", "year": 2019},
+    "language": "en",
+    "query": "Honda Civic CVT transmission shudder during low speed acceleration",
+    "expected_keywords": ["CVT", "transmission", "fluid"],
+    "should_abstain": false
+  },
+  {
+    "id": "swift_en_brakes",
+    "vehicle": {"manufacturer": "Suzuki", "model": "Swift", "year": 2021},
+    "language": "en",
+    "query": "Suzuki Swift brake pedal feels spongy and squealing noise when stopping",
+    "expected_keywords": ["brake", "pad", "fluid"],
+    "should_abstain": false
+  },
+  {
+    "id": "neg_reject_cricket",
+    "vehicle": {"manufacturer": "Toyota", "model": "Corolla", "year": 2020},
+    "language": "en",
+    "query": "Who won the 1992 Cricket World Cup final and who was the captain?",
+    "expected_keywords": [],
+    "should_abstain": true
+  },
+  {
+    "id": "neg_reject_recipe",
+    "vehicle": {"manufacturer": "Toyota", "model": "Corolla", "year": 2020},
+    "language": "roman_ur",
+    "query": "Lahore mein best chicken biryani banane ki recipe kya hai?",
+    "expected_keywords": [],
+    "should_abstain": true
+  }
+]

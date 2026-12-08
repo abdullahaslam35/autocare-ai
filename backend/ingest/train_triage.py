@@ -53,7 +53,7 @@ def build_real_symptom_dataset(
     seed: int = 42,
 ) -> Path:
     """Combines multilingual starter groups with real train.jsonl rows into data/symptom_labels.csv."""
-    from autocare.triage import CATEGORIES, URGENCIES, safety_matches
+    from autocare.stage_05_retrieval.triage import CATEGORIES, URGENCIES, safety_matches
 
     starter_path = BACKEND_DIR / "data" / "symptom_labels.starter.csv"
     out_path = BACKEND_DIR / "data" / "symptom_labels.csv"
@@ -140,7 +140,7 @@ def build_real_symptom_dataset(
 
 
 def dtc_rows(db) -> list[dict]:
-    from autocare.triage import URGENCIES, sae_category, system_category
+    from autocare.stage_05_retrieval.triage import URGENCIES, sae_category, system_category
 
     out = []
     for r in db.query("SELECT code, description, system, severity FROM diagnosticcode"):
@@ -232,10 +232,10 @@ def xgboost_benchmark(rows: list[dict], embedder, folds: int = 5) -> dict:
 
 
 def main() -> None:
-    from autocare.config import load_settings, triage_data_path
-    from autocare.db import Database
-    from autocare.ml import build_models
-    from autocare.triage import data_fingerprint, read_labels, train
+    from autocare.platform.config import load_settings, triage_data_path
+    from autocare.stage_04_embeddings_vectors.db import Database
+    from autocare.stage_04_embeddings_vectors.ml import build_models
+    from autocare.stage_05_retrieval.triage import data_fingerprint, read_labels, train
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=None)

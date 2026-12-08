@@ -25,10 +25,10 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from autocare.config import load_settings
-from autocare.db import Database
-from autocare.ml import build_models
-from autocare.repository import Repository, encode_embedding
+from autocare.platform.config import load_settings
+from autocare.stage_04_embeddings_vectors.db import Database
+from autocare.stage_04_embeddings_vectors.ml import build_models
+from autocare.stage_04_embeddings_vectors.repository import Repository, encode_embedding
 from ingest.generate_manuals import seed_manuals_into_db
 
 LAKEHOUSE_DOC_TYPES = (

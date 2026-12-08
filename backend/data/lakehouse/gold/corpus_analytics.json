@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-15T20:15:10.191855+00:00",
+  "bronze_total_records": 887,
+  "bronze_duplicates_filtered": 280,
+  "silver_unique_records": 607,
+  "silver_partitions": 8,
+  "partition_counts": {
+    "dtc_reference": 18,
+    "owner_manual": 28,
+    "youtube_transcript": 13,
+    "screenshot_ocr": 10,
+    "web_research": 20,
+    "youtube_community": 220,
+    "stackexchange_qa": 88,
+    "nhtsa_recall": 210
+  },
+  "scalability_strategy": {
+    "current_scale": "SQLite + ChromaDB/FAISS IndexFlatIP (<1500 chunks/vehicle)",
+    "medium_scale": "FAISS IndexHNSWFlat (M=32, efSearch=64) + Partitioned Silver Lakehouse",
+    "large_scale": "PostgreSQL + pgvector(384) + Partitioned Parquet Object Storage"
+  }
+}

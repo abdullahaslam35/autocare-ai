@@ -9,10 +9,10 @@ import json
 import unittest
 from pathlib import Path
 
-from autocare.accounts import Accounts
-from autocare.damage import (OUT_OF_SCOPE, DamageService, PhotoAssessment, VisionDamageAssessor,
+from autocare.platform.accounts import Accounts
+from autocare.stage_02_loaders.damage import (OUT_OF_SCOPE, DamageService, PhotoAssessment, VisionDamageAssessor,
                              asks_out_of_scope, combine_damage_reads, combine_photos)
-from autocare.scan import ImageRejected, combine_vision_reads, friendly_provider_error
+from autocare.stage_02_loaders.scan import ImageRejected, combine_vision_reads, friendly_provider_error
 from fixtures import TEST_SETTINGS, build
 
 PHOTO = "data:image/jpeg;base64," + base64.b64encode((Path(__file__).parent / "assets" / "car_panel.jpg").read_bytes()).decode()

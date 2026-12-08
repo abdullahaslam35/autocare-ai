@@ -4,10 +4,10 @@ from __future__ import annotations
 import time
 import unittest
 
-from autocare.accounts import Accounts, Invalid, NotFound
-from autocare.auth import make_token, read_token
-from autocare.ml import HashingEmbedder
-from autocare.service import id_timestamp_ms, time_ordered_id
+from autocare.platform.accounts import Accounts, Invalid, NotFound
+from autocare.platform.auth import make_token, read_token
+from autocare.stage_04_embeddings_vectors.ml import HashingEmbedder
+from autocare.stage_06_generation_validation.service import id_timestamp_ms, time_ordered_id
 from fixtures import TEST_SETTINGS, build
 
 KEY = b"test-key"

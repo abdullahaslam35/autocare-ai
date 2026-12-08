@@ -226,7 +226,7 @@ class LocalDatasetConsolidator:
 
     def load_pakistan_prices(self) -> List[AutomotiveRecord]:
         try:
-            from autocare.pricing import PAKISTAN_PRICE_DATABASE
+            from autocare.platform.pricing import PAKISTAN_PRICE_DATABASE
         except Exception:
             return []
 

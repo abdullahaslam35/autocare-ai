@@ -6,7 +6,7 @@ import shutil
 import unittest
 from pathlib import Path
 
-from autocare.scan import (ImageRejected, Reading, TesseractCodeReader, codes_in_text,
+from autocare.stage_02_loaders.scan import (ImageRejected, Reading, TesseractCodeReader, codes_in_text,
                            combine_vision_reads, decode_data_url, read_codes)
 from fixtures import build
 

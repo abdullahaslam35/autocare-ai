@@ -1,6 +1,6 @@
 """Test suite for Pakistani Automotive Parts Dataset Builder & Exact Price Estimator."""
-from autocare.parts_dataset_builder import generate_local_parts_dataset, RAW_ONLINE_PARTS_DATA
-from autocare.price_estimator import PriceEstimator
+from autocare.stage_01_documents.parts_dataset_builder import generate_local_parts_dataset, RAW_ONLINE_PARTS_DATA
+from autocare.platform.price_estimator import PriceEstimator
 
 
 def test_parts_dataset_builder():

@@ -17,10 +17,10 @@ import json
 import os
 import uuid
 
-from autocare.config import load_settings
-from autocare.db import Database
-from autocare.ml import build_models
-from autocare.repository import Repository, encode_embedding
+from autocare.platform.config import load_settings
+from autocare.stage_04_embeddings_vectors.db import Database
+from autocare.stage_04_embeddings_vectors.ml import build_models
+from autocare.stage_04_embeddings_vectors.repository import Repository, encode_embedding
 from ingest.dtc_ingest import load as load_dtc
 from ingest.generate_corpora import generate_obd2_codes_csv, generate_vehicles_csv
 from ingest.generate_manuals import seed_manuals_into_db

@@ -21,26 +21,26 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .accounts import Accounts, Forbidden, Invalid, NotFound
-from .auth import ROLES, make_token, read_token
-from .config import load_settings, triage_data_path
-from .db import Database
-from .generation import build_generator
-from .ml import build_models, describe_ml_runtime
-from .benchmark import get_system_hardware_info, load_cached_hardware_benchmark, run_hardware_benchmark
-from .repository import Repository
-from .retrieval import Retriever
+from autocare.platform.accounts import Accounts, Forbidden, Invalid, NotFound
+from autocare.platform.auth import ROLES, make_token, read_token
+from autocare.platform.config import load_settings, triage_data_path
+from autocare.stage_04_embeddings_vectors.db import Database
+from autocare.stage_06_generation_validation.generation import build_generator
+from autocare.stage_04_embeddings_vectors.ml import build_models, describe_ml_runtime
+from autocare.stage_07_evaluation.benchmark import get_system_hardware_info, load_cached_hardware_benchmark, run_hardware_benchmark
+from autocare.stage_04_embeddings_vectors.repository import Repository
+from autocare.stage_05_retrieval.retrieval import Retriever
 import logging
 
-from .damage import MAX_PHOTOS, DamageService, build_damage_assessor
-from .scan import ImageRejected, build_code_reader, friendly_provider_error, read_codes
-from .schemas import (DiagnoseRequest, DiagnoseResponse, ErrorResponse,
+from autocare.stage_02_loaders.damage import MAX_PHOTOS, DamageService, build_damage_assessor
+from autocare.stage_02_loaders.scan import ImageRejected, build_code_reader, friendly_provider_error, read_codes
+from autocare.platform.schemas import (DiagnoseRequest, DiagnoseResponse, ErrorResponse,
                       HealthIndexResponse, NextServiceResponse,
                       RootCauseRequest, RootCauseResponse,
                       SimilarCasesRequest, SimilarCasesResponse,
                       VerifyRepairRequest, VerifyRepairResponse)
-from .triage import TriageClassifier, load_or_train
-from .service import (DiagnoseError, DiagnoseService, GenerationFailed, UnsupportedVehicle,
+from autocare.stage_05_retrieval.triage import TriageClassifier, load_or_train
+from autocare.stage_06_generation_validation.service import (DiagnoseError, DiagnoseService, GenerationFailed, UnsupportedVehicle,
                       VehicleProfileRequired)
 
 STATUS = {VehicleProfileRequired: 428, UnsupportedVehicle: 422, GenerationFailed: 502}
@@ -52,7 +52,11 @@ def build_service(settings=None) -> tuple[DiagnoseService, Accounts]:
     db.create_schema()          # idempotent (CREATE ... IF NOT EXISTS)
     repo = Repository(db)
     embedder, reranker = build_models(settings)
-    retriever = Retriever(repo, embedder, reranker, settings)
+    if (settings.rag_engine or "").lower() == "langchain":
+        from autocare.stage_05_retrieval.langchain_rag import ScopedLangChainRetriever
+        retriever = ScopedLangChainRetriever(repo, embedder, reranker, settings)
+    else:
+        retriever = Retriever(repo, embedder, reranker, settings)
     emb_name = settings.embedding_model if (settings.ml_backend or "").lower() != "lite" else "lite"
     triage_model = load_or_train(settings.triage_model_path, triage_data_path(settings), embedder, emb_name)
     service = DiagnoseService(repo, retriever, build_generator(settings), reranker, settings,
@@ -77,7 +81,7 @@ async def lifespan(app: FastAPI):
 
 settings = load_settings()
 app = FastAPI(title="AutoCare AI", version="0.2.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
+app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
                    allow_methods=["*"], allow_headers=["*"])
 
 
@@ -274,7 +278,7 @@ async def read_code(body: Photo, request: Request, user: dict = Depends(require(
     service: DiagnoseService = request.app.state.service
     reader = getattr(service, "code_reader", None)
     if reader is None:
-        from .scan import SmartFallbackCodeReader
+        from autocare.stage_02_loaders.scan import SmartFallbackCodeReader
         reader = SmartFallbackCodeReader()
     lang = body.language if body.language in ("en", "ur", "roman_ur") else "en"
     try:
@@ -405,7 +409,7 @@ async def pricing_quotes(model: str = "corolla", category: str = "all",
                          user: dict = Depends(require("owner", "mechanic", "admin"))) -> list[dict]:
     """Pakistani spare parts and workshop labour price estimation (Proposal §7.9)."""
     try:
-        from .price_estimator import PriceEstimator
+        from autocare.platform.price_estimator import PriceEstimator
         parts = PriceEstimator().get_all_parts(model=model, category=category)
         if parts:
             return [
@@ -423,7 +427,7 @@ async def pricing_quotes(model: str = "corolla", category: str = "all",
             ]
     except Exception:
         pass
-    from .pricing import PricingService
+    from autocare.platform.pricing import PricingService
     return PricingService().get_quotes_for_model(model, category)
 
 
@@ -431,7 +435,7 @@ async def pricing_quotes(model: str = "corolla", category: str = "all",
 async def pricing_estimate(payload: PriceEstimateRequest,
                            user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
     """Computes exact itemized price quotation with complete explanation across Pakistani cities."""
-    from .price_estimator import PriceEstimator
+    from autocare.platform.price_estimator import PriceEstimator
     return PriceEstimator().estimate_exact_price(
         query_or_part=payload.query,
         vehicle_model=payload.vehicle_model,
@@ -445,7 +449,7 @@ async def pricing_catalog(model: Optional[str] = None, category: Optional[str] =
                           search: Optional[str] = None,
                           user: dict = Depends(require("owner", "mechanic", "admin"))) -> list[dict]:
     """Returns verified local Pakistani parts dataset catalog."""
-    from .price_estimator import PriceEstimator
+    from autocare.platform.price_estimator import PriceEstimator
     return PriceEstimator().get_all_parts(model=model, category=category, search=search)
 
 
@@ -717,9 +721,9 @@ async def reindex(request: Request, user: dict = Depends(require("admin"))) -> N
 
 
 # -- Fault-to-Specialist Dispatch Engine Endpoints -----------------------------
-from .dispatch import (DispatchRequest, DispatchResponse, VERIFIED_WORKSHOPS,
+from autocare.platform.dispatch import (DispatchRequest, DispatchResponse, VERIFIED_WORKSHOPS,
                        recommend_specialist_workshops)
-from .lakehouse_schemas import (SILVER_PARQUET_SCHEMA_DEF, GOLD_RELATIONAL_SCHEMAS)
+from autocare.stage_01_documents.lakehouse_schemas import (SILVER_PARQUET_SCHEMA_DEF, GOLD_RELATIONAL_SCHEMAS)
 
 
 @app.post("/api/v1/dispatch/recommend", response_model=DispatchResponse)
@@ -735,22 +739,32 @@ async def list_verified_workshops() -> list[dict]:
 
 
 @app.get("/api/v1/architecture/schemas")
-async def get_architecture_schemas() -> dict:
-    """Returns formal 4-tier data lakehouse schemas (Bronze, Silver, Gold, Cache)."""
+async def get_architecture_schemas(request: Request) -> dict:
+    """Returns the verified active storage, retrieval, and Medallion Lakehouse architecture."""
+    import json as _json
+    s: Settings = request.app.state.service.s
+    gold_path = Path(__file__).resolve().parent.parent / "data" / "lakehouse" / "gold" / "corpus_analytics.json"
+    lakehouse_live = _json.loads(gold_path.read_text(encoding="utf-8")) if gold_path.exists() else None
     return {
-        "bronze_tier": {
-            "format": "JSON (MinIO S3 Raw Lake)",
-            "deduplication": "SHA-256 CAS Hashing",
-            "ingestion_rate": "10,000 events/second"
+        "active_storage": {
+            "primary_db": "SQLite (backend/autocare.db)" if s.database_url.startswith("sqlite") else "PostgreSQL + pgvector(384)",
+            "schema_source": "backend/sql/schema.sqlite.sql",
+            "vector_storage": "documentchunk.embedding (384-d JSON) + ChromaDB/FAISS",
         },
-        "silver_tier": SILVER_PARQUET_SCHEMA_DEF,
-        "gold_tier": GOLD_RELATIONAL_SCHEMAS,
-        "cache_tier": {
-            "name": "Counting Bloom Filter",
-            "size_bits": 65536,
-            "hash_functions": 4,
-            "latency": "< 1 ms"
-        }
+        "retrieval_engine": {
+            "rag_engine": s.rag_engine,
+            "dense_model": s.embedding_model,
+            "reranker_model": s.reranker_model,
+            "dense_index": "LangGraph + ChromaDB (cosine HNSW) + FAISS ScopedIndex",
+            "sparse_index": "BM25 (k1=1.5, b=0.75)",
+            "fusion": "Reciprocal Rank Fusion (k_rrf=60)",
+            "gates": {"min_evidence_score": s.min_evidence_score, "min_claim_support": s.min_claim_support},
+        },
+        "medallion_lakehouse": lakehouse_live,
+        "lakehouse_reference_schemas": {
+            "silver_tier": SILVER_PARQUET_SCHEMA_DEF,
+            "gold_tier": GOLD_RELATIONAL_SCHEMAS,
+        },
     }
 
 

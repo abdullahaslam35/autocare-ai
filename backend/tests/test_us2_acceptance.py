@@ -7,11 +7,11 @@ from __future__ import annotations
 import json
 import unittest
 
-from autocare.generation import ExtractiveGenerator
-from autocare.language import detect_language, expansion_terms
-from autocare.schemas import DiagnoseResponse
-from autocare.service import UnsupportedVehicle, VehicleProfileRequired
-from autocare.text import extract_dtcs, tokenize
+from autocare.stage_06_generation_validation.generation import ExtractiveGenerator
+from autocare.stage_02_loaders.language import detect_language, expansion_terms
+from autocare.platform.schemas import DiagnoseResponse
+from autocare.stage_06_generation_validation.service import UnsupportedVehicle, VehicleProfileRequired
+from autocare.stage_02_loaders.text import extract_dtcs, tokenize
 from fixtures import FakeLLM, build
 
 

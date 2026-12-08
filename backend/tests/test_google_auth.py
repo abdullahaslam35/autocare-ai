@@ -1,5 +1,5 @@
 import unittest
-from autocare.accounts import Accounts, Invalid
+from autocare.platform.accounts import Accounts, Invalid
 from fixtures import TEST_SETTINGS, build
 
 

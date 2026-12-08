@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS documentchunk (
     section      TEXT,
     page_number  INTEGER,
     text         TEXT NOT NULL,
-    embedding    vector(1024),
+    embedding    vector(384),               -- matches AutoCare-E5-Small (384-d) active embeddings
     chunk_type   TEXT                       -- narrative | warning | procedure | table | dtc_entry
 );
 

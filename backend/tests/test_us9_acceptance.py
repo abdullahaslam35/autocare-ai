@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import unittest
 
-from autocare.case_bank import CaseBank
-from autocare.db import Database
+from autocare.stage_01_documents.case_bank import CaseBank
+from autocare.stage_04_embeddings_vectors.db import Database
 
 
 class Story9(unittest.TestCase):

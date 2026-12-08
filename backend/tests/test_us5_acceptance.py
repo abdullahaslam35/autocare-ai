@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-from autocare.calibration import CalibrationSignals, ConfidenceCalibrator
+from autocare.stage_07_evaluation.calibration import CalibrationSignals, ConfidenceCalibrator
 
 
 class Story5(unittest.TestCase):
