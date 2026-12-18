@@ -221,3 +221,118 @@ class PriceEstimator:
             },
             "explanation": explanation
         }
+
+    def estimate_fair_price_tiers(
+        self,
+        query_or_part: str,
+        vehicle_model: str = "Toyota Corolla",
+        city: str = "Lahore",
+        include_paint: bool = False,
+    ) -> Dict[str, Any]:
+        """Returns Low Reasonable, Fair Market, and Upper Reasonable PKR repair estimates with transparent breakdown."""
+        import datetime as dt
+
+        part = self.find_best_matching_part(query_or_part, vehicle_model)
+        if not part:
+            return {
+                "status": "insufficient_evidence",
+                "message": "A reliable price cannot currently be determined for this item from the verified catalog.",
+            }
+
+        city_data = CITY_FACTORS.get(city, CITY_FACTORS["Lahore"])
+        pf = city_data["parts_factor"]
+        lf = city_data["labor_factor"]
+        base_labor = round(part["base_labor_rate_pkr"] * lf)
+        consumables = round(part["consumables_lathe_pkr"])
+        paint_cost = 4500 if include_paint else 0
+
+        low_part = round(part["aftermarket_price_min_pkr"] * pf)
+        fair_part = round(part["aftermarket_price_exact_pkr"] * pf)
+        upper_part = round(part["oem_price_max_pkr"] * pf)
+
+        low_total = low_part + round(base_labor * 0.90) + consumables + (round(paint_cost * 0.85) if include_paint else 0)
+        fair_total = fair_part + base_labor + consumables + paint_cost
+        upper_total = upper_part + round(base_labor * 1.15) + consumables + (round(paint_cost * 1.25) if include_paint else 0)
+
+        return {
+            "status": "estimated",
+            "price_status": "estimated_from_local_catalog",
+            "source": "pakistan_automotive_parts_catalog.json",
+            "last_checked": dt.date.today().isoformat(),
+            "customer_message": "How much should you actually pay?",
+            "matched_part": {
+                "part_id": part["part_id"],
+                "part_name": part["part_name"],
+                "part_number_oem": part["part_number_oem"],
+                "vehicle_model": part["vehicle_model"],
+                "city": city,
+            },
+            "tiers": {
+                "low_reasonable_pkr": low_total,
+                "fair_market_pkr": fair_total,
+                "upper_reasonable_pkr": upper_total,
+            },
+            "breakdown_fair_pkr": {
+                "parts": fair_part,
+                "labour": base_labor,
+                "paint": paint_cost,
+                "materials_and_lathe": consumables,
+                "other_charges": 0,
+                "total": fair_total,
+            },
+        }
+
+    def verify_workshop_quote(
+        self,
+        quoted_pkr: float,
+        query_or_part: str,
+        vehicle_model: str = "Toyota Corolla",
+        city: str = "Lahore",
+        include_paint: bool = False,
+    ) -> Dict[str, Any]:
+        """Compares a workshop quotation against AutoCare AI's fair range without accusing fraud."""
+        tiers_res = self.estimate_fair_price_tiers(query_or_part, vehicle_model, city, include_paint=include_paint)
+        if tiers_res.get("status") != "estimated":
+            return {
+                "verdict": "insufficient_evidence",
+                "quoted_pkr": quoted_pkr,
+                "explanation": "Insufficient catalog evidence to benchmark this quotation reliably.",
+            }
+
+        t = tiers_res["tiers"]
+        low_p = t["low_reasonable_pkr"]
+        fair_p = t["fair_market_pkr"]
+        upper_p = t["upper_reasonable_pkr"]
+        diff_from_fair = round(quoted_pkr - fair_p)
+
+        if quoted_pkr < low_p:
+            verdict = "below_market"
+            explanation = (
+                f"Quoted Rs. {quoted_pkr:,.0f} is Rs. {low_p - quoted_pkr:,.0f} below the low reasonable "
+                f"estimate (Rs. {low_p:,}). Confirm whether aftermarket/used parts or reduced labour scope are being used."
+            )
+        elif quoted_pkr <= upper_p:
+            verdict = "reasonable"
+            explanation = (
+                f"Quoted Rs. {quoted_pkr:,.0f} falls within the reasonable {city} market band "
+                f"(Rs. {low_p:,} – Rs. {upper_p:,}; fair market Rs. {fair_p:,})."
+            )
+        else:
+            verdict = "elevated"
+            explanation = (
+                f"Quoted Rs. {quoted_pkr:,.0f} is Rs. {quoted_pkr - fair_p:,.0f} above the fair market estimate "
+                f"(Rs. {fair_p:,}) and Rs. {quoted_pkr - upper_p:,.0f} above the upper reasonable limit (Rs. {upper_p:,}). "
+                "Ask the workshop to clarify OEM part pricing, extra labour hours, or additional repairs included."
+            )
+
+        return {
+            "verdict": verdict,
+            "quoted_pkr": quoted_pkr,
+            "difference_from_fair_pkr": diff_from_fair,
+            "tiers": t,
+            "breakdown_fair_pkr": tiers_res["breakdown_fair_pkr"],
+            "price_status": tiers_res["price_status"],
+            "source": tiers_res["source"],
+            "last_checked": tiers_res["last_checked"],
+            "explanation": explanation,
+        }

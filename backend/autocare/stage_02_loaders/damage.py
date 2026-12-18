@@ -120,8 +120,13 @@ def combine_damage_reads(raw_a: str, raw_b: str) -> PhotoAssessment:
         conf = 0.75; notes.append("same severity; the reads named different body areas")
     else:
         conf = 0.4; notes.append(f"the reads disagree on severity ({sev_a} vs {sev_b})")
-    if a.get("image_clear") is False or b.get("can_judge") is False:
-        conf = min(conf, 0.45); notes.append("photo unclear")
+    if a.get("image_clear") is False and b.get("can_judge") is False:
+        conf = min(conf, 0.45)
+        notes.append("both reads flagged photo unclear; retake in brighter light closer to the affected panel")
+    elif a.get("image_clear") is False or b.get("can_judge") is False:
+        # Don't discard a usable photo over one strict flag when both reads agree on area/severity
+        conf = min(conf, 0.68) if (sev_a == sev_b and loc_a == loc_b) else min(conf, 0.50)
+        notes.append(f"partial clarity warning near {LOCATION_LABEL.get(loc_a, loc_a)}; a closer angle can improve certainty")
     # On disagreement keep the MORE severe reading as the candidate, but don't trust it.
     severity = sev_a if sev_a == sev_b else max(sev_a, sev_b, key=SEVERITIES.index)
     status = "assessed" if conf >= TRUST_THRESHOLD else "inconclusive"
@@ -140,6 +145,58 @@ class VisionDamageAssessor:
         return combine_damage_reads(self.chat(PROMPT_A, data_url, True), self.chat(PROMPT_B, data_url, True))
 
 
+def audit_image_quality(image: bytes, mime: str) -> dict:
+    """Calibrated local image quality audit (resolution, brightness, contrast, edge sharpness).
+
+    Avoids rejecting usable photographs over a single overly strict threshold.
+    """
+    report = {
+        "usable": True,
+        "width": 0,
+        "height": 0,
+        "brightness": 0.0,
+        "contrast": 0.0,
+        "edge_sharpness": 0.0,
+        "issues": [],
+    }
+    try:
+        import io
+        from PIL import Image, ImageFilter, ImageStat
+
+        with Image.open(io.BytesIO(image)) as im:
+            w, h = im.size
+            gray = im.convert("L")
+            stat = ImageStat.Stat(gray)
+            brightness = float(stat.mean[0]) if stat.mean else 0.0
+            contrast = float(stat.stddev[0]) if stat.stddev else 0.0
+            edges = gray.filter(ImageFilter.FIND_EDGES)
+            edge_stat = ImageStat.Stat(edges)
+            edge_sharpness = float(edge_stat.mean[0]) if edge_stat.mean else 0.0
+
+            report.update({
+                "width": w,
+                "height": h,
+                "brightness": round(brightness, 1),
+                "contrast": round(contrast, 1),
+                "edge_sharpness": round(edge_sharpness, 2),
+            })
+            if min(w, h) < 160:
+                report["issues"].append("resolution_too_low")
+            if brightness < 15.0 or brightness > 245.0:
+                report["issues"].append("extreme_exposure")
+            if contrast < 10.0:
+                report["issues"].append("low_contrast")
+            if edge_sharpness < 3.5 and contrast < 18.0:
+                report["issues"].append("possible_motion_blur")
+            # Reject only when severely unusable (tiny resolution OR 2+ combined failures)
+            if "resolution_too_low" in report["issues"] or len(report["issues"]) >= 2:
+                report["usable"] = False
+    except Exception:
+        report["usable"] = False
+        report["issues"].append("decode_failed")
+    return report
+
+
 class OfflineDamagePrecheckAssessor:
     """Honest local image quality audit when no Vision LLM / CNN endpoint is configured.
 
@@ -154,21 +211,14 @@ class OfflineDamagePrecheckAssessor:
         notes = [
             "Vision AI endpoint not configured (set AUTOCARE_LLM_API_KEY or run a local Ollama vision model)."
         ]
-        try:
-            import io
-            from PIL import Image, ImageStat
-
-            with Image.open(io.BytesIO(image)) as im:
-                w, h = im.size
-                gray = im.convert("L")
-                stat = ImageStat.Stat(gray)
-                brightness = float(stat.mean[0]) if stat.mean else 0.0
-                contrast = float(stat.stddev[0]) if stat.stddev else 0.0
-                notes.append(f"Local image check: {w}x{h}px ({mime}), contrast={contrast:.1f}, brightness={brightness:.1f}.")
-                if min(w, h) < 200 or contrast < 12.0 or brightness < 20.0:
-                    notes.append("Photo may be too small, dark, or low-contrast for reliable inspection.")
-        except Exception:
-            pass
+        qa = audit_image_quality(image, mime)
+        if qa["width"] > 0:
+            notes.append(
+                f"Local image check: {qa['width']}x{qa['height']}px ({mime}), "
+                f"contrast={qa['contrast']}, brightness={qa['brightness']}, sharpness={qa['edge_sharpness']}."
+            )
+        if not qa["usable"]:
+            notes.append(f"Image quality issues detected ({', '.join(qa['issues'])}); capture a clearer photo.")
         return PhotoAssessment("inconclusive", confidence=0.35, method=self.method, notes=notes)
 
 

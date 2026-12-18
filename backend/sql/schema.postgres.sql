@@ -177,3 +177,19 @@ CREATE TABLE IF NOT EXISTS pricereference (
     observation_count INTEGER DEFAULT 1
 );
 
+-- MileageVerification Audit Log (Section 12)
+CREATE TABLE IF NOT EXISTS mileage_audit_log (
+    entry_id            TEXT PRIMARY KEY,
+    user_vehicle_id     TEXT NOT NULL,
+    mileage_km          INTEGER NOT NULL,
+    ocr_extracted_km    INTEGER,
+    submission_source   TEXT NOT NULL,
+    photo_ref           TEXT,
+    verification_status TEXT NOT NULL,
+    discrepancy_note    TEXT,
+    explanation         TEXT,
+    submitted_by        TEXT NOT NULL,
+    submitted_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_mileage_audit_uv ON mileage_audit_log(user_vehicle_id);
+

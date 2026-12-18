@@ -396,6 +396,79 @@ async def download_report_pdf(body: ReportPdfRequest, request: Request,
     )
 
 
+class MileageSubmitRequest(BaseModel):
+    mileage_km: int = Field(..., ge=0, le=2000000)
+    submission_source: str = "manual_owner"
+    ocr_extracted_km: Optional[int] = None
+    photo_ref: Optional[str] = None
+    explanation: Optional[str] = None
+
+
+class FairPriceRequest(BaseModel):
+    query: str
+    vehicle_model: str = "Toyota Corolla"
+    city: str = "Lahore"
+    include_paint: bool = False
+
+
+class VerifyQuoteRequest(BaseModel):
+    quoted_pkr: float = Field(..., gt=0)
+    query: str
+    vehicle_model: str = "Toyota Corolla"
+    city: str = "Lahore"
+    include_paint: bool = False
+
+
+@app.get("/api/v1/vehicle/{user_vehicle_id}/mileage")
+async def get_vehicle_mileage_history(user_vehicle_id: str, request: Request,
+                                      user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Section 12: Non-destructive chronological mileage audit history."""
+    if user.get("role") == "owner" and not accounts(request).owns_vehicle(user["user_id"], user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
+    from autocare.platform.mileage_verifier import MileageVerificationService
+    svc = MileageVerificationService(request.app.state.service.repo.db)
+    return {"user_vehicle_id": user_vehicle_id, "history": svc.get_history(user_vehicle_id)}
+
+
+@app.post("/api/v1/vehicle/{user_vehicle_id}/mileage")
+async def submit_vehicle_mileage(user_vehicle_id: str, body: MileageSubmitRequest, request: Request,
+                                 user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Section 12: Submit mileage reading with SUSPICIOUS/VERIFIED/UNVERIFIED discrepancy detection."""
+    if user.get("role") == "owner" and not accounts(request).owns_vehicle(user["user_id"], user_vehicle_id):
+        raise Forbidden("That vehicle is not in your garage.")
+    from autocare.platform.mileage_verifier import MileageVerificationService
+    svc = MileageVerificationService(request.app.state.service.repo.db)
+    return svc.submit_mileage(
+        user_vehicle_id=user_vehicle_id,
+        mileage_km=body.mileage_km,
+        submission_source=body.submission_source,
+        submitted_by=user["user_id"],
+        ocr_extracted_km=body.ocr_extracted_km,
+        photo_ref=body.photo_ref,
+        explanation=body.explanation,
+    )
+
+
+@app.post("/api/v1/pricing/fair-tiers")
+async def pricing_fair_tiers(body: FairPriceRequest,
+                             user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Section 9: Low / Fair / Upper PKR repair estimates with transparent breakdown."""
+    from autocare.platform.price_estimator import PriceEstimator
+    return PriceEstimator().estimate_fair_price_tiers(
+        body.query, body.vehicle_model, body.city, include_paint=body.include_paint
+    )
+
+
+@app.post("/api/v1/pricing/verify-quote")
+async def pricing_verify_quote(body: VerifyQuoteRequest,
+                               user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Section 10: Compare workshop quotation against AutoCare AI fair market range."""
+    from autocare.platform.price_estimator import PriceEstimator
+    return PriceEstimator().verify_workshop_quote(
+        body.quoted_pkr, body.query, body.vehicle_model, body.city, include_paint=body.include_paint
+    )
+
+
 class PriceEstimateRequest(BaseModel):
     query: str
     vehicle_model: str = "Toyota Corolla"
