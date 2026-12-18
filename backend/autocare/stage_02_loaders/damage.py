@@ -25,6 +25,7 @@ import json
 import re
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 
 SEVERITIES = ("minor", "moderate", "severe")
 LOCATIONS = ("front_bumper", "rear_bumper", "bonnet", "boot_lid", "roof", "windscreen", "rear_window",
@@ -238,6 +239,100 @@ def _probe_ollama_vision_model() -> str | None:
     return None
 
 
+class LocalCNNDamageAssessor:
+    """Offline custom PyTorch MobileNetV3-Small damage classifier.
+
+    Uses locally trained weights (`models/damage_cnn_v1.pt`) combined with
+    `audit_image_quality` prechecks so damaged vs. undamaged vs. low-quality
+    uploads are handled locally without requiring an external Vision API.
+    """
+
+    method = "local_cnn_v1"
+
+    def __init__(self, weights_path: Path | None = None):
+        self.weights_path = weights_path or self.default_weights_path()
+        self._model = None
+        self._classes: list[str] = []
+
+    @staticmethod
+    def default_weights_path() -> Path:
+        return Path(__file__).resolve().parents[3] / "models" / "damage_cnn_v1.pt"
+
+    def _load(self):
+        if self._model is not None:
+            return
+        import torch
+        from autocare.vision_training.train_damage_cnn import build_damage_model
+
+        ckpt = torch.load(self.weights_path, map_location="cpu", weights_only=True)
+        classes = list(ckpt.get("classes") or [])
+        model = build_damage_model(num_classes=len(classes))
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        self._classes = classes
+        self._model = model
+
+    def assess(self, image: bytes, mime: str) -> PhotoAssessment:
+        qa = audit_image_quality(image, mime)
+        notes = []
+        if qa["width"] > 0:
+            notes.append(
+                f"Local image check: {qa['width']}x{qa['height']}px ({mime}), "
+                f"contrast={qa['contrast']}, brightness={qa['brightness']}, sharpness={qa['edge_sharpness']}."
+            )
+        if not qa["usable"]:
+            notes.append(f"Image quality issues detected ({', '.join(qa['issues'])}); capture a clearer photo.")
+            return PhotoAssessment("inconclusive", confidence=0.3, method=self.method, notes=notes)
+
+        import io
+        import torch
+        from PIL import Image
+        from torchvision import transforms
+
+        self._load()
+        tf = transforms.Compose([transforms.Resize((128, 128)), transforms.ToTensor()])
+        with Image.open(io.BytesIO(image)) as im:
+            tensor = tf(im.convert("RGB")).unsqueeze(0)
+
+        with torch.no_grad():
+            logits = self._model(tensor)
+            probs = torch.softmax(logits, dim=1)[0]
+            conf, idx = torch.max(probs, dim=0)
+            conf_f = float(conf.item())
+            label = self._classes[int(idx.item())] if self._classes else "unknown"
+
+        notes.append(
+            f"Local CNN (MobileNetV3-Small, {self.weights_path.name}) predicted '{label}' ({conf_f:.1%} confidence)."
+        )
+        if label == "undamaged" and conf_f >= 0.35:
+            return PhotoAssessment(
+                "no_damage",
+                confidence=round(conf_f, 3),
+                method=self.method,
+                notes=notes,
+            )
+        if conf_f < 0.25:
+            notes.append("Low model confidence; human or Vision LLM inspection recommended.")
+            return PhotoAssessment("inconclusive", confidence=round(conf_f, 3), method=self.method, notes=notes)
+
+        if label in ("body_deformation", "broken_glass") and conf_f >= 0.70:
+            sev = "severe"
+        elif label in ("bumper_damage", "light_damage", "mirror_damage", "body_deformation", "broken_glass") or conf_f >= 0.65:
+            sev = "moderate"
+        else:
+            sev = "minor"
+
+        return PhotoAssessment(
+            "assessed",
+            confidence=round(conf_f, 3),
+            severity=sev,
+            damage_types=[label],
+            locations=["exterior"],
+            method=self.method,
+            notes=notes,
+        )
+
+
 def build_damage_assessor(settings):
     from autocare.stage_02_loaders.scan import VisionCodeReader
     if getattr(settings, "damage_assessor", "vision") == "off":
@@ -250,6 +345,8 @@ def build_damage_assessor(settings):
     if ollama_vlm:
         reader = VisionCodeReader("http://localhost:11434/v1", "ollama", ollama_vlm, settings.llm_timeout_s)
         return VisionDamageAssessor(reader._ask)
+    if LocalCNNDamageAssessor.default_weights_path().exists():
+        return LocalCNNDamageAssessor()
     return OfflineDamagePrecheckAssessor()
 
 

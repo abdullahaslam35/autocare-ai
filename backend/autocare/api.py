@@ -419,6 +419,47 @@ class VerifyQuoteRequest(BaseModel):
     include_paint: bool = False
 
 
+class ImageConsentRequest(BaseModel):
+    image_base64: str
+    vehicle_id: Optional[str] = None
+    consent_for_training: bool = False
+    pii_redacted: bool = True
+    retention_days: int = Field(default=30, ge=1, le=365)
+
+
+@app.post("/api/v1/damage/consent")
+async def record_damage_image_consent(body: ImageConsentRequest, request: Request,
+                                      user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Section 4: Record explicit consent/retention governance for uploaded damage images."""
+    import base64 as _b64
+    from autocare.stage_02_loaders.image_consent import ImageConsentManager
+    try:
+        raw_bytes = _b64.b64decode(body.image_base64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image payload.")
+    mgr = ImageConsentManager(request.app.state.service.repo.db)
+    return mgr.record_upload(
+        user_id=user["user_id"],
+        image_bytes=raw_bytes,
+        vehicle_id=body.vehicle_id,
+        consent_for_training=body.consent_for_training,
+        pii_redacted=body.pii_redacted,
+        retention_days=body.retention_days,
+    )
+
+
+@app.delete("/api/v1/damage/consent/{consent_id}")
+async def revoke_damage_image_consent(consent_id: str, request: Request,
+                                      user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Section 4: Revoke training consent and mark customer image record deleted."""
+    from autocare.stage_02_loaders.image_consent import ImageConsentManager
+    mgr = ImageConsentManager(request.app.state.service.repo.db)
+    ok = mgr.revoke_and_delete(consent_id, user["user_id"])
+    if not ok:
+        raise HTTPException(status_code=404, detail="Consent record not found or not owned by user.")
+    return {"consent_id": consent_id, "deleted": True, "consent_granted": False}
+
+
 @app.get("/api/v1/vehicle/{user_vehicle_id}/mileage")
 async def get_vehicle_mileage_history(user_vehicle_id: str, request: Request,
                                       user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:

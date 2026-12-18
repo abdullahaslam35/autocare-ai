@@ -38,6 +38,15 @@ backend/data/processed/
 backend/data/ml_ready/
 backend/data/reports/
 backend/data/media_vault/
+backend/data/vehicle_damage/raw/
+backend/data/vehicle_damage/annotated/
+backend/data/vehicle_damage/processed/
+backend/data/vehicle_damage/splits/
+data/vehicle_damage/raw/
+data/vehicle_damage/annotated/
+data/vehicle_damage/processed/
+data/vehicle_damage/splits/
+backend/data/customer_uploads/
 AI_Auto_Pakistan_Dataset/
 
 

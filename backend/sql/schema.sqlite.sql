@@ -178,6 +178,21 @@ CREATE TABLE IF NOT EXISTS mileage_audit_log (
 );
 CREATE INDEX IF NOT EXISTS ix_mileage_audit_uv ON mileage_audit_log(user_vehicle_id);
 
+-- Consent-based Customer Image Governance (Section 4)
+CREATE TABLE IF NOT EXISTS customer_image_consent (
+    consent_id      TEXT PRIMARY KEY,
+    user_id         TEXT NOT NULL,
+    vehicle_id      TEXT,
+    image_sha256    TEXT NOT NULL,
+    purpose         TEXT NOT NULL,
+    consent_granted INTEGER NOT NULL DEFAULT 0,
+    pii_redacted    INTEGER NOT NULL DEFAULT 0,
+    retention_days  INTEGER NOT NULL DEFAULT 30,
+    deleted         INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_image_consent_user ON customer_image_consent(user_id);
+
 
 -- [2026-05-13] test(dtc): [AUT-102] add asser
 
