@@ -523,6 +523,17 @@ async def voice_tts(body: VoiceTTSRequest,
     )
 
 
+@app.post("/api/v1/pricing/scrape-refresh")
+async def refresh_parts_prices(user: dict = Depends(require("admin", "mechanic", "owner"))) -> dict:
+    """Scrape live public Pakistani automotive parts prices and refresh local catalog & DB."""
+    from autocare.stage_01_documents.parts_price_scraper import refresh_parts_catalog_from_web
+    from autocare.stage_01_documents.seed_local_rag import seed_local_rag_database
+
+    scrape_res = await run_in_threadpool(refresh_parts_catalog_from_web)
+    db_res = await run_in_threadpool(seed_local_rag_database)
+    return {"scrape": scrape_res, "rag_db": {"price_references": db_res["price_references"]}}
+
+
 @app.get("/api/v1/vehicle/{user_vehicle_id}/mileage")
 async def get_vehicle_mileage_history(user_vehicle_id: str, request: Request,
                                       user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:

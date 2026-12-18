@@ -1,0 +1,83 @@
+{
+  "database_path": "C:\\Users\\ABDUL\\.gemini\\antigravity\\brain\\00a7aa5b-5d32-449b-a3f6-925ffecf15c5\\scratch\\autocare-ai-gh\\backend\\autocare.db",
+  "seeded_at": "2026-12-18T17:41:25.089828+00:00",
+  "vehicles": 96,
+  "diagnostic_codes": 18,
+  "documents": 45,
+  "document_chunks": 225,
+  "price_references": 20,
+  "graph_nodes": 0,
+  "graph_edges": 0,
+  "sample_documents": [
+    {
+      "document_id": "doc_d2f53509f9d0",
+      "title": "Toyota Corolla 2015 Owner's Manual (11th Gen E170)",
+      "vehicle_id": "toyota-corolla-2015-xli",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2015_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_0b51abe9a0b3",
+      "title": "Toyota Corolla 2016 Owner's Manual (Altis & Gli)",
+      "vehicle_id": "toyota-corolla-2016-xli",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2016_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_7d4066fa860b",
+      "title": "Toyota Corolla 2017 Owner's Manual (Facelift E170)",
+      "vehicle_id": "toyota-corolla-2017-xli",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2017_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_d86058cfc59f",
+      "title": "Toyota Corolla 2018 Owner's Manual & Emergency Guide",
+      "vehicle_id": "toyota-corolla-2018-xli",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2018_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_6dbadc7a0cf0",
+      "title": "Toyota Corolla 2019 Owner's Manual (Altis Grande)",
+      "vehicle_id": "toyota-corolla-2019-xli",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2019_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_a9762a3350f6",
+      "title": "Toyota Corolla 2020 Owner's Manual (12th Gen E210)",
+      "vehicle_id": "toyota-corolla-2020-xli",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2020_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_b6d9b75f1486",
+      "title": "Toyota Corolla 2021 Owner's Manual & Safety Guide",
+      "vehicle_id": "toyota-corolla-2021-altis-1-6",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2021_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_c5a0f21aa667",
+      "title": "Toyota Corolla 2022 Owner's Manual & Driving Controls",
+      "vehicle_id": "toyota-corolla-2022-altis-1-6",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2022_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_38f116019a36",
+      "title": "Toyota Corolla 2023 Owner's Manual (Corolla & Cross Hybrid)",
+      "vehicle_id": "toyota-corolla-2023-altis-1-6",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2023_owners_manual.txt",
+      "chunks": 5
+    },
+    {
+      "document_id": "doc_851859a0d1ba",
+      "title": "Toyota Corolla 2024 Owner's Manual & Connectivity Guide",
+      "vehicle_id": "toyota-corolla-2024-altis-1-6",
+      "txt_path": "data/manuals/toyota_corolla/toyota_corolla_2024_owners_manual.txt",
+      "chunks": 5
+    }
+  ]
+}
