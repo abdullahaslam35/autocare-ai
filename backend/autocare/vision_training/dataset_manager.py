@@ -135,8 +135,10 @@ def seed_synthetic_baseline_dataset(
 
             proc_path = paths["processed"] / f"{img_id}.png"
             im.resize((128, 128)).save(proc_path, format="PNG")
-            if i == 0:
-                im.save(paths["samples"] / f"{cat}.png", format="PNG")
+            if i < 3:
+                im.save(paths["samples"] / f"{cat}_{i+1}.png", format="PNG")
+                if i == 0:
+                    im.save(paths["samples"] / f"{cat}.png", format="PNG")
 
             split_path = paths["splits"] / split / cat / f"{img_id}.png"
             im.resize((128, 128)).save(split_path, format="PNG")

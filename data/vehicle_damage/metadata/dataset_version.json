@@ -1,20 +1,20 @@
 {
   "dataset_version": "v1.0-synthetic-baseline",
-  "created_at": "2026-12-18T16:57:02.552863+00:00",
-  "total_images": 132,
+  "created_at": "2026-12-18T18:01:24.343895+00:00",
+  "total_images": 330,
   "duplicates_skipped": 0,
   "categories": {
-    "scratches": 12,
-    "dents": 12,
-    "cracks": 12,
-    "bumper_damage": 12,
-    "light_damage": 12,
-    "paint_damage": 12,
-    "rust": 12,
-    "mirror_damage": 12,
-    "glass_damage": 12,
-    "body_deformation": 12,
-    "undamaged": 12
+    "scratches": 30,
+    "dents": 30,
+    "cracks": 30,
+    "bumper_damage": 30,
+    "light_damage": 30,
+    "paint_damage": 30,
+    "rust": 30,
+    "mirror_damage": 30,
+    "glass_damage": 30,
+    "body_deformation": 30,
+    "undamaged": 30
   },
   "note": "Synthetic baseline dataset for CPU pipeline verification; replace raw/ with licensed real datasets (e.g. CarDD / VehiDE) for production training."
 }

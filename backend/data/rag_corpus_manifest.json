@@ -1,10 +1,10 @@
 {
   "database_path": "C:\\Users\\ABDUL\\.gemini\\antigravity\\brain\\00a7aa5b-5d32-449b-a3f6-925ffecf15c5\\scratch\\autocare-ai-gh\\backend\\autocare.db",
-  "seeded_at": "2026-12-18T17:52:00.797260+00:00",
+  "seeded_at": "2026-12-18T18:03:06.552164+00:00",
   "vehicles": 96,
   "diagnostic_codes": 18,
   "documents": 54,
-  "document_chunks": 828,
+  "document_chunks": 924,
   "price_references": 20,
   "graph_nodes": 0,
   "graph_edges": 0,
