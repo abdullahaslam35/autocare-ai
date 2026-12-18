@@ -180,6 +180,65 @@ def seed_local_rag_database(backend_dir: Path | None = None) -> dict[str, Any]:
                 }
             )
 
+    # 3b. Multi-source JSONL corpus under backend/data/rag_sources/
+    rag_sources_dir = data_dir / "rag_sources"
+    if rag_sources_dir.exists():
+        from autocare.stage_01_documents.populate_rag_sources import populate_all_rag_sources
+        populate_all_rag_sources(backend_dir)
+        today = dt.date.today().isoformat()
+        for jsonl_file in sorted(rag_sources_dir.rglob("*.jsonl")):
+            rows_raw = [
+                json.loads(ln)
+                for ln in jsonl_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+                if ln.strip()
+            ]
+            if not rows_raw:
+                continue
+            doc_type = rows_raw[0].get("document_type") or jsonl_file.parent.name
+            repo.delete_documents_by_type(doc_type)
+            doc_id = "doc_" + hashlib.sha1(str(jsonl_file.relative_to(data_dir)).encode()).hexdigest()[:12]
+            repo.insert_document(
+                {
+                    "document_id": doc_id,
+                    "vehicle_id": None,
+                    "document_name": rows_raw[0].get("document_name") or jsonl_file.stem,
+                    "document_type": doc_type,
+                    "version": "1.0",
+                    "source": str(jsonl_file.relative_to(backend_dir)).replace("\\", "/"),
+                    "license_note": "curated_rag_source",
+                    "ingest_date": today,
+                }
+            )
+            doc_count += 1
+            texts = [r.get("text", "") for r in rows_raw if r.get("text")]
+            vecs = embedder.encode(texts) if texts else []
+            chunk_rows = []
+            for idx, (r, vec) in enumerate(zip([r for r in rows_raw if r.get("text")], vecs), start=1):
+                cid = f"{doc_id}_{r.get('chunk_id', idx)}"
+                chunk_rows.append(
+                    {
+                        "chunk_id": cid,
+                        "document_id": doc_id,
+                        "section": r.get("section") or jsonl_file.parent.name,
+                        "page_number": int(r.get("page_number") or idx),
+                        "text": r["text"],
+                        "embedding": encode_embedding(vec),
+                        "chunk_type": r.get("chunk_type") or doc_type,
+                    }
+                )
+            if chunk_rows:
+                repo.insert_chunks(chunk_rows)
+                chunk_count += len(chunk_rows)
+            manifest_docs.append(
+                {
+                    "document_id": doc_id,
+                    "title": rows_raw[0].get("document_name") or jsonl_file.stem,
+                    "document_type": doc_type,
+                    "source_file": str(jsonl_file.relative_to(backend_dir)).replace("\\", "/"),
+                    "chunks": len(chunk_rows),
+                }
+            )
+
     # 4. Parts Catalog -> pricereference
     parts_json = data_dir / "pakistan_automotive_parts_catalog.json"
     price_count = 0

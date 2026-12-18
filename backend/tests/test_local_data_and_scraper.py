@@ -32,8 +32,23 @@ def test_local_damage_samples_and_rag_manifest_present():
     db_path = repo_root / "backend" / "autocare.db"
     assert db_path.exists()
     with sqlite3.connect(db_path) as con:
-        assert con.execute("SELECT COUNT(*) FROM documentchunk").fetchone()[0] > 0
+        assert con.execute("SELECT COUNT(*) FROM documentchunk").fetchone()[0] >= 800
         assert con.execute("SELECT COUNT(*) FROM pricereference").fetchone()[0] > 0
+
+    rag_root = repo_root / "backend" / "data" / "rag_sources"
+    for folder in (
+        "blogs_and_web",
+        "facebook",
+        "manuals",
+        "nhtsa_recalls",
+        "obd2_codes",
+        "pakwheels",
+        "screenshot_ocr",
+        "stackexchange_qa",
+        "youtube",
+    ):
+        assert (rag_root / folder).exists(), f"Missing RAG source folder: {folder}"
+        assert any((rag_root / folder).iterdir()), f"Empty RAG source folder: {folder}"
 
 
 def test_parts_catalog_offline_refresh_preserves_schema(tmp_path: Path):
