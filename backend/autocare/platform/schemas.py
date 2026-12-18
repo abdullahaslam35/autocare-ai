@@ -11,7 +11,7 @@ Lang = Literal["en", "ur", "roman_ur"]
 class DiagnoseRequest(BaseModel):
     user_vehicle_id: Optional[str] = Field(None, description="Active vehicle profile (Story 1).")
     query: str = Field(..., min_length=1, max_length=1000)
-    code_source: Literal["typed", "photo"] = "typed"   # Story 3: code read from a scanner photo
+    code_source: Literal["typed", "photo", "voice"] = "typed"   # Story 3 / Voice: code or voice transcript
 
 
 class VehicleOut(BaseModel):
@@ -93,6 +93,7 @@ class DiagnoseResponse(BaseModel):
     dropped_claim_count: int
     signals: dict                         # retrieval-strength inputs for M3
     triage: Optional[TriageOut] = None    # Story 4
+    conversational_explanation: str = ""
     disclaimer: str
 
 

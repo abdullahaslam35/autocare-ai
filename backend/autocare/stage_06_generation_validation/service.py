@@ -11,6 +11,7 @@ import time
 import uuid
 
 from autocare.platform.config import Settings, is_supported, supported_label
+from autocare.stage_06_generation_validation.conversational import build_conversational_explanation
 from autocare.stage_06_generation_validation.generation import ExtractiveGenerator, Generator
 from autocare.stage_02_loaders.language import LANG_EN, detect_language, expansion_terms
 from autocare.platform.messages import (CODE_NOT_FOUND, DISCLAIMER, NO_EVIDENCE, REGISTER_FIRST,
@@ -216,6 +217,16 @@ class DiagnoseService:
 
         case_id = self._persist(vehicle, query, lang, dtcs, [c.chunk_id for c in citations], triage,
                                 confidence=conf_report.calibrated_confidence)
+        vehicle_label = f"{vehicle.year} {vehicle.manufacturer} {vehicle.model}".strip()
+        conversational = build_conversational_explanation(
+            query=query,
+            language=answer_lang,
+            vehicle_label=vehicle_label,
+            status="answered",
+            claims=claims,
+            chains=signals.get("knowledge_graph_chains", []),
+            triage=triage,
+        )
         return DiagnoseResponse(
             case_id=case_id, status="answered", query_language=lang, answer_language=answer_lang,
             vehicle=self._vehicle_out(vehicle), detected_codes=dtcs,
@@ -223,7 +234,8 @@ class DiagnoseService:
             claims=claims, citations=citations, abstention=None,
             retrieved_but_insufficient=[], notices=notices,
             dropped_claim_count=len(dropped), signals=signals,
-            triage=triage_out, disclaimer=msg(DISCLAIMER, lang),
+            triage=triage_out, conversational_explanation=conversational,
+            disclaimer=msg(DISCLAIMER, lang),
         )
 
     # -- Additional Story Methods (M5, M6, M7, M8, M9) --------------------------
@@ -407,6 +419,16 @@ class DiagnoseService:
         shown = (result.weak_candidates if reason != "no_supported_claims"
                  else result.evidence[:3])
         case_id = self._persist(vehicle, query, lang, dtcs, [], triage)
+        vehicle_label = f"{vehicle.year} {vehicle.manufacturer} {vehicle.model}".strip()
+        conversational = build_conversational_explanation(
+            query=query,
+            language=lang,
+            vehicle_label=vehicle_label,
+            status="abstained",
+            claims=[],
+            triage=triage,
+            abstention_message=message,
+        )
         return DiagnoseResponse(
             case_id=case_id, status="abstained", query_language=lang, answer_language=lang,
             vehicle=self._vehicle_out(vehicle), detected_codes=dtcs,
@@ -418,8 +440,10 @@ class DiagnoseService:
                                  score=round(e.rerank_score, 4))
                 for e in shown
             ],
-            notices=notices, dropped_claim_count=dropped, signals=dict(result.signals),
-            triage=self._triage_out(triage, lang, withheld=True), disclaimer=msg(DISCLAIMER, lang),
+            notices=notices, dropped_claim_count=dropped, signals=result.signals,
+            triage=self._triage_out(triage, lang, withheld=True),
+            conversational_explanation=conversational,
+            disclaimer=msg(DISCLAIMER, lang),
         )
 
     def _classify(self, query: str, english: str | None, dtcs: list[str],

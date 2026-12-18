@@ -2,7 +2,7 @@
 // User Story 3 — type a fault code or read it from a scanner photo.
 // User Story 4 — fault category + urgency, Critical shown first.
 import { useEffect, useRef, useState } from "react";
-import { askDiagnosticQuestion, DiagnoseApiError, downloadReportPdf, readCodeFromPhoto } from "../api/diagnose";
+import { askDiagnosticQuestion, DiagnoseApiError, downloadReportPdf, readCodeFromPhoto, synthesizeVoiceTts, transcribeVoiceAudio } from "../api/diagnose";
 import { Icon as SharedIcon } from "./Icons";
 import LiveMechanicDispatch from "./LiveMechanicDispatch";
 import "./DiagnosticQuery.css";
@@ -37,6 +37,8 @@ const QIcon = {
   wrench: SharedIcon.wrench,
   page: SharedIcon.book,
   camera: SharedIcon.camera,
+  mic: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>,
+  speaker: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>,
   stop: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" /><path d="M12 7.5v6M12 16.6v.3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>,
 };
 
@@ -218,11 +220,108 @@ function Readout({ result, vehicleLabel }) {
   const [open, setOpen] = useState(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState("");
+  const [ttsState, setTtsState] = useState("idle"); // idle | loading | playing | paused
+  const [ttsSpeed, setTtsSpeed] = useState(1.0);
+  const [ttsError, setTtsError] = useState("");
+  const audioRef = useRef(null);
+  const audioUrlRef = useRef(null);
   const lang = result.answer_language;
   const answered = result.status === "answered";
   const total = result.claims.length + result.dropped_claim_count;
   const band = evidenceBand(result.signals?.top_rerank_score);
   const toggle = (n) => setOpen((cur) => (cur === n ? null : n));
+  const spokenText = result.conversational_explanation
+    || (answered ? result.claims.map((c) => c.text).join(" ") : result.abstention?.message || "");
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
+      window.speechSynthesis?.cancel();
+    };
+  }, [result]);
+
+  async function startPlayback(replay = false) {
+    if (!spokenText) return;
+    setTtsError("");
+    if (!replay && audioRef.current && ttsState === "paused") {
+      audioRef.current.playbackRate = ttsSpeed;
+      await audioRef.current.play();
+      setTtsState("playing");
+      return;
+    }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    if (replay && audioUrlRef.current && audioRef.current) {
+      audioRef.current.playbackRate = ttsSpeed;
+      await audioRef.current.play();
+      setTtsState("playing");
+      return;
+    }
+    setTtsState("loading");
+    try {
+      const { blob } = await synthesizeVoiceTts({ text: spokenText, language: lang, speed: ttsSpeed });
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      const audio = new Audio(url);
+      audio.playbackRate = ttsSpeed;
+      audio.onended = () => setTtsState("idle");
+      audio.onerror = () => {
+        setTtsState("idle");
+        setTtsError("Audio playback failed.");
+      };
+      audioRef.current = audio;
+      await audio.play();
+      setTtsState("playing");
+    } catch {
+      // Graceful browser speechSynthesis fallback
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(spokenText);
+        utt.lang = lang === "ur" ? "ur-PK" : "en-US";
+        utt.rate = ttsSpeed;
+        utt.onend = () => setTtsState("idle");
+        window.speechSynthesis.speak(utt);
+        setTtsState("playing");
+      } else {
+        setTtsState("idle");
+        setTtsError("Voice playback unavailable.");
+      }
+    }
+  }
+
+  function pausePlayback() {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setTtsState("paused");
+    } else if (window.speechSynthesis?.speaking) {
+      window.speechSynthesis.pause();
+      setTtsState("paused");
+    }
+  }
+
+  function stopPlayback() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    window.speechSynthesis?.cancel();
+    setTtsState("idle");
+  }
+
+  function changeSpeed(nextSpeed) {
+    setTtsSpeed(nextSpeed);
+    if (audioRef.current) audioRef.current.playbackRate = nextSpeed;
+  }
 
   async function onDownloadPdf() {
     setPdfBusy(true);
@@ -257,6 +356,42 @@ function Readout({ result, vehicleLabel }) {
       {result.notices.map((n, i) => (
         <p key={i} className="notice" dir="auto">{QIcon.alert}<span>{n}</span></p>
       ))}
+
+      {spokenText && (
+        <div className="conversational-readout">
+          <div className="voice-player">
+            <span className="voice-player-label">{QIcon.speaker}<span>Specialist explanation</span></span>
+            <div className="voice-player-controls">
+              {ttsState === "playing" ? (
+                <button type="button" className="tool-btn" onClick={pausePlayback}>Pause</button>
+              ) : (
+                <button type="button" className="tool-btn" onClick={() => startPlayback(false)} disabled={ttsState === "loading"}>
+                  {ttsState === "loading" ? "Preparing audio..." : ttsState === "paused" ? "Resume" : "Listen"}
+                </button>
+              )}
+              {(ttsState === "playing" || ttsState === "paused") && (
+                <button type="button" className="tool-btn" onClick={stopPlayback}>Stop</button>
+              )}
+              {audioRef.current && ttsState !== "loading" && (
+                <button type="button" className="tool-btn" onClick={() => startPlayback(true)}>Replay</button>
+              )}
+              <label className="voice-speed">
+                <span>Speed</span>
+                <select value={ttsSpeed} onChange={(e) => changeSpeed(Number(e.target.value))}>
+                  <option value={0.75}>0.75x</option>
+                  <option value={1.0}>1.0x</option>
+                  <option value={1.25}>1.25x</option>
+                  <option value={1.5}>1.5x</option>
+                </select>
+              </label>
+            </div>
+            {ttsError && <small className="text-danger">{ttsError}</small>}
+          </div>
+          <p className="conversational-prose" lang={langAttr(lang)} dir={isRtl(lang) ? "rtl" : "ltr"}>
+            {spokenText}
+          </p>
+        </div>
+      )}
 
       {answered ? (
         <div className="answer-grid">
@@ -357,11 +492,23 @@ export default function DiagnosticQuery({ userVehicleId, vehicleLabel, onRegiste
   const [error, setError] = useState(null);
   const [scan, setScan] = useState(null);
   const [photoText, setPhotoText] = useState(null);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [voiceLang, setVoiceLang] = useState("auto");
+  const [voiceNotice, setVoiceNotice] = useState("");
+  const [voiceSourceText, setVoiceSourceText] = useState(null);
+  const [recordSecs, setRecordSecs] = useState(0);
+  const mediaRecRef = useRef(null);
+  const chunksRef = useRef([]);
+  const recTimerRef = useRef(null);
   const abortRef = useRef(null);
   const inputRef = useRef(null);
   const fileRef = useRef(null);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    clearInterval(recTimerRef.current);
+  }, []);
   useEffect(() => {
     if (initialQuery) setQuery(initialQuery);
   }, [initialQuery]);
@@ -388,8 +535,9 @@ export default function DiagnosticQuery({ userVehicleId, vehicleLabel, onRegiste
     setError(null);
     setResult(null);
     try {
-      const codeSource = sourceOverride || (photoText && q === photoText ? "photo" : "typed");
+      const codeSource = sourceOverride || (voiceSourceText && q ? "voice" : (photoText && q === photoText ? "photo" : "typed"));
       setResult(await askDiagnosticQuestion({ userVehicleId, query: q, codeSource, signal: ctrl.signal }));
+      setVoiceNotice("");
     } catch (err) {
       if (err.name === "AbortError") return;
       setError(err instanceof DiagnoseApiError ? err
@@ -428,6 +576,65 @@ export default function DiagnosticQuery({ userVehicleId, vehicleLabel, onRegiste
     submit(null, text, "photo");
   }
 
+  async function toggleVoiceRecording() {
+    if (recording) {
+      mediaRecRef.current?.stop();
+      clearInterval(recTimerRef.current);
+      setRecording(false);
+      return;
+    }
+    setVoiceNotice("");
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceNotice("Microphone recording is not supported in this browser. Type your problem below.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        setTranscribing(true);
+        try {
+          const buf = await blob.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let bin = "";
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          const b64 = btoa(bin);
+          const out = await transcribeVoiceAudio({
+            audioBase64: b64,
+            filename: "voice-query.webm",
+            languageHint: voiceLang,
+            consentForStorage: false,
+          });
+          if (out.status === "ok" && out.text) {
+            setQuery(out.text);
+            setVoiceSourceText(out.text);
+            setVoiceNotice("Voice transcribed — review and edit any car terms above before clicking Ask AutoCare.");
+            inputRef.current?.focus();
+          } else {
+            setVoiceNotice(out.message || "Could not transcribe audio. Please type or try again.");
+          }
+        } catch (err) {
+          setVoiceNotice(err?.message || "Transcription failed. You can type your problem directly.");
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      mediaRecRef.current = rec;
+      setRecordSecs(0);
+      rec.start();
+      setRecording(true);
+      recTimerRef.current = setInterval(() => setRecordSecs((s) => s + 1), 1000);
+    } catch {
+      setVoiceNotice("Microphone permission was denied or unavailable.");
+    }
+  }
+
   return (
     <div className="dq">
       <form onSubmit={submit} className="composer">
@@ -448,13 +655,37 @@ export default function DiagnosticQuery({ userVehicleId, vehicleLabel, onRegiste
             <button type="button" className="tool-btn" onClick={() => fileRef.current?.click()} disabled={loading || scan?.busy}>
               {QIcon.camera}<span>Scan code photo</span>
             </button>
+            <button
+              type="button"
+              className={`tool-btn ${recording ? "is-recording" : ""}`}
+              onClick={toggleVoiceRecording}
+              disabled={loading || transcribing}
+              aria-pressed={recording}
+            >
+              {QIcon.mic}
+              <span>
+                {recording ? `Stop recording (${recordSecs}s)` : transcribing ? "Transcribing..." : "Speak problem"}
+              </span>
+            </button>
+            <select
+              className="voice-lang-select"
+              aria-label="Speech language"
+              value={voiceLang}
+              onChange={(e) => setVoiceLang(e.target.value)}
+              disabled={recording || transcribing}
+            >
+              <option value="auto">Auto (EN / UR)</option>
+              <option value="en">English</option>
+              <option value="ur">Urdu</option>
+            </select>
             <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
             <span className="composer-hint">Ctrl + Enter</span>
           </span>
-          <button type="submit" className="ask" disabled={loading || !query.trim()}>
+          <button type="submit" className="ask" disabled={loading || transcribing || !query.trim()}>
             {loading ? "Searching..." : <>Ask AutoCare {QIcon.send}</>}
           </button>
         </div>
+        {voiceNotice && <p className="voice-review-banner" role="status">{voiceNotice}</p>}
       </form>
 
       {scan && (

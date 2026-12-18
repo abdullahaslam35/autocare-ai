@@ -6,6 +6,33 @@ export { ApiError as DiagnoseApiError };
 export const askDiagnosticQuestion = ({ userVehicleId, query, codeSource = "typed", signal }) =>
   api("/api/v1/diagnose/query", { method: "POST", body: { user_vehicle_id: userVehicleId ?? null, query, code_source: codeSource }, signal });
 
+export const transcribeVoiceAudio = ({ audioBase64, filename = "recording.webm", languageHint = "auto", consentForStorage = false }) =>
+  api("/api/v1/voice/transcribe", {
+    method: "POST",
+    body: {
+      audio_base64: audioBase64,
+      filename,
+      language_hint: languageHint,
+      consent_for_storage: consentForStorage,
+    },
+  });
+
+export const synthesizeVoiceTts = async ({ text, language = "en", speed = 1.0, signal }) => {
+  const token = localStorage.getItem("autocare.token");
+  const res = await fetch("/api/v1/voice/tts", {
+    method: "POST",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ text, language, speed }),
+  });
+  if (!res.ok) throw new Error(`TTS failed (${res.status})`);
+  const blob = await res.blob();
+  return { blob, provider: res.headers.get("X-TTS-Provider") || "tts" };
+};
+
 // Story 3: read fault codes from a scanner photo (data URL). The server doesn't keep the photo.
 export const readCodeFromPhoto = (image, language = "en") =>
   api("/api/v1/diagnose/read-code", { method: "POST", body: { image, language } });

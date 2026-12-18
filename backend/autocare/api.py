@@ -460,6 +460,69 @@ async def revoke_damage_image_consent(consent_id: str, request: Request,
     return {"consent_id": consent_id, "deleted": True, "consent_granted": False}
 
 
+class VoiceTranscribeRequest(BaseModel):
+    audio_base64: str
+    filename: str = "recording.webm"
+    language_hint: str = "auto"
+    consent_for_storage: bool = False
+
+
+class VoiceTTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=3000)
+    language: str = "en"
+    speed: float = Field(default=1.0, ge=0.6, le=1.8)
+
+
+@app.post("/api/v1/voice/transcribe")
+async def voice_transcribe(body: VoiceTranscribeRequest, request: Request,
+                           user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
+    """Voice STT: transcribe audio without storing raw recordings unless consented."""
+    import base64 as _b64
+    from autocare.stage_02_loaders.speech import record_voice_consent, transcribe_audio_bytes
+
+    try:
+        raw_bytes = _b64.b64decode(body.audio_base64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 audio payload.")
+
+    settings = request.app.state.settings
+    consent = record_voice_consent(
+        request.app.state.service.repo.db,
+        user_id=user["user_id"],
+        audio_bytes=raw_bytes,
+        consent_for_storage=body.consent_for_storage,
+    )
+    res = await run_in_threadpool(
+        transcribe_audio_bytes,
+        raw_bytes,
+        body.filename,
+        body.language_hint,
+        settings.llm_base_url or "",
+        settings.llm_api_key or "",
+    )
+    res["voice_consent_id"] = consent["voice_consent_id"]
+    res["audio_stored"] = bool(body.consent_for_storage)
+    return res
+
+
+@app.post("/api/v1/voice/tts")
+async def voice_tts(body: VoiceTTSRequest,
+                    user: dict = Depends(require("owner", "mechanic", "admin"))) -> Response:
+    """Voice TTS: synthesize natural neural audio for the conversational explanation."""
+    from autocare.stage_02_loaders.speech import synthesize_speech_bytes
+
+    audio, media_type, provider = await synthesize_speech_bytes(
+        text=body.text,
+        language=body.language,
+        speed=body.speed,
+    )
+    return Response(
+        content=audio,
+        media_type=media_type,
+        headers={"X-TTS-Provider": provider, "Cache-Control": "no-store"},
+    )
+
+
 @app.get("/api/v1/vehicle/{user_vehicle_id}/mileage")
 async def get_vehicle_mileage_history(user_vehicle_id: str, request: Request,
                                       user: dict = Depends(require("owner", "mechanic", "admin"))) -> dict:
